@@ -53,3 +53,9 @@ querybook/webapp/coverage/
 build
 
 requirements/local.txt
+
+# Athena: local secrets and credentials (never commit)
+.athena.env
+*service-account*.json
+*credentials*.json
+*client_secret*.json

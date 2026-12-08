@@ -1,0 +1,14 @@
+# Athena: Docker Compose loads this file automatically on top of docker-compose.yml.
+# It hands the private settings in .athena.env (git ignores it) to the app services.
+# Copy .athena.env.example to .athena.env and fill it in. If .athena.env doesn't exist,
+# Querybook falls back to the demo settings.
+
+x-athena-env: &athena-env
+    env_file:
+        - path: .athena.env
+          required: false
+
+services:
+    web: *athena-env
+    worker: *athena-env
+    scheduler: *athena-env

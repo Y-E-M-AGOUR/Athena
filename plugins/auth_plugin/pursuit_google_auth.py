@@ -1,0 +1,72 @@
+"""Google sign-in limited to one Google Workspace domain (Athena).
+
+Querybook's built-in ``app.auth.google_auth`` accepts any Google account and
+turns the part of the email before the "@" into the username. That means
+``jane@gmail.com`` and ``jane@pursuit.org`` would both sign in as the same
+user, "jane". This backend only lets in verified accounts from the allowed
+Workspace domain.
+
+Enable it with ``AUTH_BACKEND=auth_plugin.pursuit_google_auth``. Set the
+domain with ``ATHENA_ALLOWED_EMAIL_DOMAIN`` (default ``pursuit.org``).
+"""
+
+import os
+
+from app.auth.google_auth import GoogleLoginManager
+from app.auth.oauth_auth import OAUTH_CALLBACK_PATH
+from app.auth.utils import AuthenticationError
+
+DEFAULT_ALLOWED_DOMAIN = "pursuit.org"
+
+
+def get_allowed_domain() -> str:
+    domain = os.environ.get("ATHENA_ALLOWED_EMAIL_DOMAIN") or DEFAULT_ALLOWED_DOMAIN
+    return domain.strip().lower()
+
+
+def check_workspace_profile(profile: dict, allowed_domain: str) -> tuple[str, str]:
+    """Return (username, email) for an allowed profile, or raise AuthenticationError.
+
+    ``profile`` is Google's OpenID Connect userinfo response. ``hd`` (hosted
+    domain) is only present for Google Workspace accounts, and Google sets it
+    itself, so a personal account can't fake it.
+    """
+    email = (profile.get("email") or "").strip().lower()
+    hosted_domain = (profile.get("hd") or "").strip().lower()
+
+    if profile.get("email_verified") is not True:
+        raise AuthenticationError("Google account email is not verified")
+    if hosted_domain != allowed_domain:
+        raise AuthenticationError("Account is not in the allowed Workspace domain")
+    if not email.endswith("@" + allowed_domain):
+        raise AuthenticationError("Email is not in the allowed domain")
+
+    return email.split("@")[0], email
+
+
+class WorkspaceGoogleLoginManager(GoogleLoginManager):
+    def _get_authn_url(self):
+        # ``hd`` makes Google's account picker show only accounts in the domain.
+        # It is a convenience for the person signing in, not a security check;
+        # the check happens in _parse_user_profile.
+        return self.oauth_session.authorization_url(
+            self.oauth_config["authorization_url"], hd=get_allowed_domain()
+        )
+
+    def _parse_user_profile(self, resp):
+        # A rejection raises AuthenticationError, which Querybook's OAuth
+        # callback logs and turns into a 401.
+        return check_workspace_profile(resp.json(), get_allowed_domain())
+
+
+login_manager = WorkspaceGoogleLoginManager()
+
+ignore_paths = [OAUTH_CALLBACK_PATH]
+
+
+def init_app(app):
+    login_manager.init_app(app)
+
+
+def login(request):
+    return login_manager.login(request)
