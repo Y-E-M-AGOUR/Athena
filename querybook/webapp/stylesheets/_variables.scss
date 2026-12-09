@@ -3,23 +3,23 @@
 
 body {
     // Colors
+    // Pursuit Light (the default theme), on Pursuit Design System values:
+    // white surfaces, the Pursuit canvas (#efefef), Carbon ink, Pursuit purple.
     --color-primary: #ffffff; // BG-background
     --color-primary-0: #fafafa; // BG-hover background
     --color-primary-1: #f6f6f6; // BG-light background
-    --color-primary-2: #f2f2f2; // C-icon
-    --color-primary-3: #e4e4e4;
-    --color-primary-4: #d3d3d3; // BG-border
-    --color-primary-5: #bfbfbf; // C-hover content
+    --color-primary-2: #efefef; // C-icon (Pursuit canvas)
+    --color-primary-3: #e6e6e6;
+    --color-primary-4: #d2d2d2; // BG-border
+    --color-primary-5: #b5b5b5; // C-hover content
 
-    --color-transparent-light: rgba(0, 0, 0, 0.1); // text-select color
-    --color-transparent-dark: rgba(255, 255, 255, 0.1); // text-select color
-
-    --color-invert-5: #909090; // C-light text
-    --color-invert-4: #808080; // BG-modal background
-    --color-invert-3: #656565; // C-large text
-    --color-invert-2: #454545; // C-small text
-    --color-invert-1: #202020; // BG-invert background
-    --color-invert: #101010; // C-dark text
+    // Every text grey keeps 4.5:1 on white and on the canvas.
+    --color-invert-5: #6b6b6b; // C-light text
+    --color-invert-4: #5f5f5f; // BG-modal background
+    --color-invert-3: #4f4f4f; // C-large text
+    --color-invert-2: #444444; // C-small text
+    --color-invert-1: #2a2a2a; // BG-invert background
+    --color-invert: #1e1e1e; // C-dark text (Carbon)
 
     --color-pink: #f683ad;
     --color-pink-dark: #e64680;
@@ -77,14 +77,15 @@ body {
 
     --color-null: var(--color-primary-4);
 
-    --color-accent: var(--color-pink);
-    --color-accent-dark: var(--color-pink-dark);
-    --color-accent-darkest: var(--color-pink-darkest);
-    --color-accent-light: var(--color-pink-light);
-    --color-accent-lightest: var(--color-pink-lightest);
-    --color-accent-lightest-0: var(--color-pink-lightest-0);
-    --color-accent-transp-lightest: var(--color-pink-transp-lightest);
-    --color-accent-transp-lightest-0: var(--color-pink-transp-lightest-0);
+    // Pursuit purple
+    --color-accent: #4242ea;
+    --color-accent-dark: #3535c7;
+    --color-accent-darkest: #2f2fb8;
+    --color-accent-light: #c9c9f8;
+    --color-accent-lightest: #e9e9fd;
+    --color-accent-lightest-0: #f4f4fe;
+    --color-accent-transp-lightest: rgba(66, 66, 234, 0.2);
+    --color-accent-transp-lightest-0: rgba(66, 66, 234, 0.1);
 
     // Colors: Text
     --text: var(--color-invert-2);
@@ -101,7 +102,7 @@ body {
 
     // Colors:  Content
     --icon: var(--color-invert-4);
-    --icon-hover: var(--color-primary-5);
+    --icon-hover: var(--color-invert-1);
     --icon-active: var(--color-invert-3);
     --icon-light: var(--color-primary-4);
 
@@ -147,7 +148,7 @@ body {
 
     --bg-invert: var(--color-invert-1);
     --bg-invert-select: var(--color-invert-2);
-    --bg-text-select: var(--color-transparent-light);
+    --bg-text-select: var(--color-accent-transp-lightest);
 
     --bg-terminal: var(--color-primary-1);
     --bg-query-editor: var(--bg-lightest);
@@ -163,13 +164,15 @@ body {
     --scroll-bar-active-color: var(--color-primary-5);
 
     // Type
-    --font-sans-serif: BlinkMacSystemFont, -apple-system, 'Avenir Next',
-        'Avenir', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif,
-        'Segoe UI Emoji', 'Segoe UI Symbol';
-    --font-accent: 'Poppins', BlinkMacSystemFont, -apple-system, 'Avenir Next',
-        'Avenir', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif,
-        'Segoe UI Emoji', 'Segoe UI Symbol';
-    --font-monospace: monaco, monospace;
+    // Pursuit Design System faces (@font-face rules in index.html); the system
+    // stack takes over where the licensed fonts aren't installed.
+    --font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica,
+        Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol';
+    --font-sans-serif: 'Proxima Nova', var(--font-system);
+    --font-accent: 'Galano Grotesque', 'Proxima Nova', var(--font-system);
+    --font-monospace: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas,
+        monospace;
     --letter-spacing-bold: 0.5px;
     --letter-spacing: 0.05px;
 
@@ -212,22 +215,9 @@ body {
     --margin-lg: 36px;
 }
 
-body.dark-theme {
-    --color-primary: #302e2f; // BG-background
-    --color-primary-0: #3b393a; // BG-hover background
-    --color-primary-1: #454445; // BG-hover background
-    --color-primary-2: #504f50; // BG-light background
-    --color-primary-3: #5b595a; // C-icon
-    --color-primary-4: #656465; // BG-border
-    --color-primary-5: #706f70; // C-hover content
-
-    --color-invert-5: #afafaf; // C-light text
-    --color-invert-4: #bfbfbf; // BG-modal background
-    --color-invert-3: #cfcfcf; // C-large text
-    --color-invert-2: #dfdfdf; // C-small text
-    --color-invert-1: #efefef; // BG-invert background
-    --color-invert: #ffffff; // C-dark text
-
+// Shared by the dark themes: status colours flip so their "dark" variants stay
+// readable on a dark ground, and text gets a little more weight.
+@mixin dark-theme-base {
     --color-true-light: var(--color-green);
     --color-true-lightest: var(--color-green-dark);
     --color-true-lightest-0: var(--color-green-darkest);
@@ -245,25 +235,12 @@ body.dark-theme {
     --color-warning-light: var(--color-yellow);
     --color-warning-lightest: var(--color-yellow-dark);
     --color-warning-lightest-0: var(--color-yellow-darkest);
-    --color-warning: var(--color-yellowlight);
     --color-warning-dark: var(--color-yellow-lightest);
     --color-warning-darkest: var(--color-yellow-lightest-0);
 
-    --color-accent: var(--color-blue-light);
-    --color-accent-dark: var(--color-blue);
-    --color-accent-darkest: var(--color-blue-lightest);
-    --color-accent-light: #34657f;
-    --color-accent-lightest: #254a5d;
-    --color-accent-lightest-0: #13252f;
-    --color-accent-transp-lightest: var(--color-blue-transp-lightest);
-    --color-accent-transp-lightest-0: var(--color-blue-transp-lightest-0);
-
     --bg-invert: var(--color-primary-1);
-    --bg-text-select: var(--color-transparent-dark);
-
     --scroll-bar-color: var(--color-primary-3);
-
-    --text-highlight: rgba(52, 101, 127, 0.5);
+    --text-highlight: var(--color-accent-transp-lightest);
 
     font-weight: 500;
     --light-bold-font: 600;
@@ -271,60 +248,109 @@ body.dark-theme {
     --extra-bold-font: 800;
 }
 
-body.lush-theme {
-    --color-primary: #2b433f; // BG-background
-    --color-primary-0: #334f4a; // BG-hover background
-    --color-primary-1: #3a5b55; // BG-hover background
-    --color-primary-2: #426761; // BG-light background
-    --color-primary-3: #4a736c; // C-icon
-    --color-primary-4: #517f77; // BG-border
-    --color-primary-5: #598b82; // C-hover content
+// Pursuit Dark: Bedrock's Carbon frame, with Pursuit purple lifted for 4.5:1.
+body.pursuit-dark-theme {
+    @include dark-theme-base;
 
-    --color-transparent: rgba(255, 255, 255, 0.1); // text-select color
+    --color-primary: #1e1e1e;
+    --color-primary-0: #242424;
+    --color-primary-1: #2a2a2a;
+    --color-primary-2: #2e2e2e;
+    --color-primary-3: #383838;
+    --color-primary-4: #454545;
+    --color-primary-5: #5a5a5a;
 
-    --color-invert-5: #fccb7f; // C-light text
-    --color-invert-4: #fccb7f; // BG-modal background
-    --color-invert-3: #ffd889; // C-large text
-    --color-invert-2: #ffd889; // C-small text
-    --color-invert-1: #ffd889; // BG-invert background
-    --color-invert: #ffd889; // C-dark text
+    --color-invert-5: #949494;
+    --color-invert-4: #b4b4b4;
+    --color-invert-3: #cfcfcf;
+    --color-invert-2: #e6e6e6;
+    --color-invert-1: #efefef;
+    --color-invert: #ffffff;
 
-    --color-pink-dark: var(--color-pink-light);
-    --color-pink-darkest: var(--color-pink-lightest);
+    --color-accent: #8b8bf5;
+    --color-accent-dark: #a5a5f8;
+    --color-accent-darkest: #c4c4fb;
+    --color-accent-light: #3d3d8f;
+    --color-accent-lightest: #2c2c63;
+    --color-accent-lightest-0: #25253f;
+    --color-accent-transp-lightest: rgba(139, 139, 245, 0.25);
+    --color-accent-transp-lightest-0: rgba(139, 139, 245, 0.12);
+}
 
-    --color-red-dark: var(--color-red-light);
-    --color-red-darkest: var(--color-red-lightest);
+// Graphite: a dimmer, lower-glare dark for long sessions, with a soft blue.
+body.graphite-theme {
+    @include dark-theme-base;
 
-    --color-blue-dark: var(--color-blue-light);
-    --color-blue-darkest: var(--color-blue-lightest);
+    --color-primary: #262626;
+    --color-primary-0: #2b2b2b;
+    --color-primary-1: #303030;
+    --color-primary-2: #353535;
+    --color-primary-3: #3d3d3d;
+    --color-primary-4: #4a4a4a;
+    --color-primary-5: #5c5c5c;
 
-    --color-green-dark: var(--color-green-light);
-    --color-green-darkest: var(--color-green-lightest);
+    --color-invert-5: #a0a0a0;
+    --color-invert-4: #b8b8b8;
+    --color-invert-3: #c6c6c6;
+    --color-invert-2: #d4d4d4;
+    --color-invert-1: #e0e0e0;
+    --color-invert: #f2f2f2;
 
-    --color-yellow-dark: var(--color-yellow-light);
-    --color-yellow-darkest: var(--color-yellow-lightest);
+    --color-accent: #7fb3e6;
+    --color-accent-dark: #9cc5ee;
+    --color-accent-darkest: #c2dcf5;
+    --color-accent-light: #2f4d6b;
+    --color-accent-lightest: #263a4f;
+    --color-accent-lightest-0: #222d38;
+    --color-accent-transp-lightest: rgba(127, 179, 230, 0.25);
+    --color-accent-transp-lightest-0: rgba(127, 179, 230, 0.12);
+}
 
-    --color-orange-dark: var(--color-orange-light);
-    --color-orange-darkest: var(--color-orange-lightest);
+// Paper: black and white with no accent hue, for reading, printing and
+// screen sharing.
+body.paper-theme {
+    --color-primary-0: #fbfbfb;
+    --color-primary-1: #f7f7f7;
+    --color-primary-2: #f2f2f2;
+    --color-primary-3: #e8e8e8;
+    --color-primary-4: #d6d6d6;
+    --color-primary-5: #bdbdbd;
 
-    --color-accent: var(--color-orange);
-    --color-accent-dark: #ec8d3e;
-    --color-accent-darkest: #d36000;
-    --color-accent-light: var(--color-yellow);
-    --color-accent-lightest: var(--color-orange-light);
-    --color-accent-lightest-0: var(--color-yellow-light);
-    --color-accent-transp-lightest: var(--color-yellow-transp-lightest);
-    --color-accent-transp-lightest-0: var(--color-yellow-transp-lightest-0);
+    --color-invert-1: #1e1e1e;
+    --color-invert: #111111;
 
-    --text-hover: #f9bb78;
+    --color-accent: #1e1e1e;
+    --color-accent-dark: #111111;
+    --color-accent-darkest: #000000;
+    --color-accent-light: #cfcfcf;
+    --color-accent-lightest: #ececec;
+    --color-accent-lightest-0: #f5f5f5;
+    --color-accent-transp-lightest: rgba(30, 30, 30, 0.14);
+    --color-accent-transp-lightest-0: rgba(30, 30, 30, 0.07);
+}
 
-    --bg-invert: var(--color-primary-1);
-    --bg-text-select: var(--color-transparent-dark);
+// High contrast: near-black text and borders that pass 4.5:1 on white.
+body.high-contrast-theme {
+    --color-primary-0: #ffffff;
+    --color-primary-1: #f2f2f2;
+    --color-primary-2: #ebebeb;
+    --color-primary-3: #d9d9d9;
+    --color-primary-4: #767676;
+    --color-primary-5: #5c5c5c;
 
-    --scroll-bar-color: var(--color-primary-3);
+    --color-invert-5: #3d3d3d;
+    --color-invert-4: #333333;
+    --color-invert-3: #1e1e1e;
+    --color-invert-2: #111111;
+    --color-invert-1: #111111;
+    --color-invert: #000000;
 
-    font-weight: 500;
-    --light-bold-font: 600;
-    --bold-font: 700;
-    --extra-bold-font: 800;
+    --color-accent: #2f2fb8;
+    --color-accent-dark: #24248f;
+    --color-accent-darkest: #1a1a6b;
+    --color-accent-light: #b9b9ee;
+    --color-accent-lightest: #e2e2fa;
+    --color-accent-lightest-0: #f0f0fd;
+    --color-accent-transp-lightest: rgba(47, 47, 184, 0.25);
+    --color-accent-transp-lightest-0: rgba(47, 47, 184, 0.15);
 }

@@ -45,12 +45,12 @@ export const UnauthPage = React.memo<IUnauthPageProps>(
                 <Message type="error">
                     <p>
                         NOTE: This signup/login flow is only for people who
-                        wants to <b>temporarily</b> try out Querybook.
+                        wants to <b>temporarily</b> try out Athena.
                     </p>
                     <p>
                         The user name and password (as salted hash) information
-                        is only stored in the Querybook Database and is not
-                        passed anywhere.
+                        is only stored in the Athena database and is not passed
+                        anywhere.
                     </p>
                     <br />
                     <p>

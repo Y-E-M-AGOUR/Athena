@@ -38,7 +38,7 @@ def get_create_table_statement(
     """
     if language not in CREATE_TABLE_CLS_BY_LANGUAGE:
         raise Exception(
-            f"Language {language} is not supported to create external support in Querybook"
+            f"Language {language} is not supported to create external support in Athena"
         )
 
     table_creator_cls = CREATE_TABLE_CLS_BY_LANGUAGE[language]

@@ -17,7 +17,7 @@ export const GitHubAuth: React.FunctionComponent<IProps> = ({
         <Icon name="Github" size={64} className="GitHubAuth-icon mb20" />
         <Message
             title="Connect to GitHub"
-            message="We need your permission to access your GitHub repositories. Please authorize to enable GitHub features on Querybook."
+            message="We need your permission to access your GitHub repositories. Please authorize to enable GitHub features on Athena."
             type="info"
             iconSize={32}
         />

@@ -1,7 +1,8 @@
 // Custom editor command
 import { attachCustomCommand } from './custom-commands';
+// Local styling
+import './editor_styles.scss';
 import * as CodeMirror from 'codemirror';
-
 // Highlight Addon
 import 'codemirror/addon/comment/comment';
 import 'codemirror/addon/edit/closebrackets';
@@ -24,12 +25,8 @@ import 'codemirror/mode/sql/sql';
 import 'codemirror/theme/duotone-light.css';
 import 'codemirror/theme/material-palenight.css';
 import 'codemirror/theme/monokai.css';
-import 'codemirror/theme/solarized.css';
 // This should apply the hover option to codemirror
 import 'lib/codemirror/codemirror-hover';
-
-// Local styling
-import './editor_styles.scss';
 
 declare module 'codemirror' {
     // This is copied from runmode.d.ts. Not sure how to import it :(

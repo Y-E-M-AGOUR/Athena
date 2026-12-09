@@ -16,7 +16,7 @@ class EmailNotifier(BaseNotifier):
 
     @property
     def notifier_help(self) -> str:
-        return "Recipient could be a Querybook user or a valid Email address"
+        return "Recipient could be an Athena user or a valid Email address"
 
     @property
     def notifier_format(self):

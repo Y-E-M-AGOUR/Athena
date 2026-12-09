@@ -127,4 +127,4 @@ common:
     part_number_error:
         regex: 'Part number must be an integer between 1 and 10000, inclusive'
         message: >
-            Your query result exceeded Querybook's maximum limit of 100GB, consider insert result to a table instead.
+            Your query result exceeded Athena's maximum limit of 100GB, consider insert result to a table instead.

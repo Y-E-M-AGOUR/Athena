@@ -4,7 +4,8 @@ import { xcodeLightInit } from '@uiw/codemirror-theme-xcode';
 
 export const CustomMonokaiDarkTheme = monokaiInit({
     settings: {
-        gutterBackground: 'var(--bg-lightest)',
+        background: 'var(--bg-lightest)',
+        gutterBackground: 'var(--bg-light)',
     },
     styles: [
         { tag: [t.name], color: 'var(--text-dark)' },

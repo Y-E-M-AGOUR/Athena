@@ -329,6 +329,22 @@ blockquote {
     color: var(--text-lightest);
 }
 
+::selection {
+    background-color: var(--bg-text-select);
+}
+
+// The rules above drop the browser's focus outline; keep a visible one for
+// keyboard users.
+a,
+button,
+[role='button'],
+[tabindex]:not([tabindex='-1']) {
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+}
+
 // tooltip
 // Make sure this takes the highest priority
 [aria-label][data-balloon-pos]:after {

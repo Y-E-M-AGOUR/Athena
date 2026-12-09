@@ -67,3 +67,6 @@ requirements/local.txt
 *.xls
 *.parquet
 exports/
+
+# Athena: licensed Pursuit fonts (not redistributable; install locally)
+querybook/static/fonts/pursuit/

@@ -17,11 +17,11 @@ faqs:
           </li>
           <li>
               <u className="mr4">
-                  <i className="mr8">Error from Querybook worker</i>
+                  <i className="mr8">Error from Athena worker</i>
               </u>
               is the default error message. It is likely to be
-              caused by misconfiguration of Querybook or an internal
-              bug. Please check with the maintainer of Querybook to
+              caused by misconfiguration of Athena or an internal
+              bug. Please check with the maintainer of Athena to
               find out the root cause of the error.
           </li>
           </ul>
@@ -42,7 +42,7 @@ faqs:
             </ul>
             <p>
                 If any one of these shows up please contact the
-                maintainer of Querybook to investigate the cause
+                maintainer of Athena to investigate the cause
                 of the failing websocket connection. Otherwise
                 if the websocket is working properly, you can
                 try to force save a DataDoc by pressing
@@ -58,7 +58,7 @@ faqs:
       a: |
           <p>
             You can add templating for DataDoc query cells.
-            Querybook’s templating uses Jinja2 syntax and
+            Athena’s templating uses Jinja2 syntax and
             supports all of its functionalities. You can
             also define any custom templated variable that
             can be shared across different cells by clicking
@@ -83,15 +83,15 @@ faqs:
     - q: 'I found a bug! How do I report it?'
       a: |
           <p>
-              Please report bugs <i><a href="https://github.com/pinterest/querybook/issues">here</a></i>
+              Please report bugs <i><a href="https://github.com/Y-E-M-AGOUR/Athena/issues">here</a></i>
           </p>
     - q: 'How do I make a feature request?'
       a: |
           <p>
-              Please make feature requests <i><a href="https://github.com/pinterest/querybook/issues">here</a></i>
+              Please make feature requests <i><a href="https://github.com/Y-E-M-AGOUR/Athena/issues">here</a></i>
           </p>
-    - q: 'Where can I see all the planned features for Querybook?'
+    - q: 'Where can I see the planned features for Athena?'
       a: |
           <p>
-              You can view our roadmap and feature development process <i><a href="https://github.com/pinterest/querybook/projects">here</a></i>
+              Planned work is tracked in Athena's <i><a href="https://github.com/Y-E-M-AGOUR/Athena/issues">GitHub issues</a></i>
           </p>

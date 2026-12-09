@@ -15,6 +15,7 @@ import React, {
     useMemo,
 } from 'react';
 
+import { getThemeConfig } from 'const/themes';
 import { useUserCodeEditorConfig } from 'hooks/redux/useUserCodeEditorConfig';
 import { CodeMirrorKeyMap } from 'lib/codemirror';
 import { KeyMap } from 'lib/utils/keyboard';
@@ -159,7 +160,7 @@ export const CodeEditor = forwardRef<ReactCodeMirrorRef, ICodeEditorProps>(
                 <CodeMirror
                     ref={editorRef}
                     theme={
-                        codeEditorTheme === 'dark'
+                        getThemeConfig(codeEditorTheme).dark
                             ? CustomMonokaiDarkTheme
                             : CustomXcodeTheme
                     }

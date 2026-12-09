@@ -8,10 +8,35 @@
             type="image/x-icon"
             href="/static/favicon/querybook.svg"
         />
-        <link
-            rel="stylesheet"
-            href="https://fonts.googleapis.com/css?family=Poppins"
-        />
+        <!--
+            Pursuit Design System faces. They're licensed, so this public repo
+            doesn't ship them: put the files in querybook/static/fonts/pursuit/
+            (gitignored). Without them the system fonts in _variables.scss are
+            used. Kept out of the bundle so a missing file can't break the build.
+        -->
+        <style>
+            @font-face {
+                font-family: 'Proxima Nova';
+                src: url('/static/fonts/pursuit/ProximaNova-Regular.woff2')
+                    format('woff2');
+                font-weight: 300 500;
+                font-display: swap;
+            }
+            @font-face {
+                font-family: 'Proxima Nova';
+                src: url('/static/fonts/pursuit/ProximaNova-Bold.woff')
+                    format('woff');
+                font-weight: 600 800;
+                font-display: swap;
+            }
+            @font-face {
+                font-family: 'Galano Grotesque';
+                src: url('/static/fonts/pursuit/GalanoGrotesque-SemiBold.woff')
+                    format('woff');
+                font-weight: 400 800;
+                font-display: swap;
+            }
+        </style>
     </head>
 
     <body>

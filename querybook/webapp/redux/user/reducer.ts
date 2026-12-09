@@ -1,6 +1,7 @@
 import { produce } from 'immer';
 
 import userSettingsConfig from 'config/user_setting.yaml';
+import { getThemeClassName } from 'const/themes';
 import localStore from 'lib/local-store';
 import { USER_SETTINGS_KEY } from 'lib/local-store/const';
 import { EnvironmentAction } from 'redux/environment/types';
@@ -14,18 +15,19 @@ function computeUserSettings(
 ) {
     const computedUserSettings = Object.entries(userSettingsConfig).reduce(
         (userSettings, [configName, configVal]) => {
-            if (configVal.per_env && currentEnvId) {
-                const perEnvConfigName = `${configName}|${currentEnvId}`;
-                userSettings[configName] =
-                    perEnvConfigName in customSetting
-                        ? customSetting[perEnvConfigName]
-                        : configVal.default;
-            } else {
-                userSettings[configName] =
-                    configName in customSetting
-                        ? customSetting[configName]
-                        : configVal.default;
-            }
+            const settingName =
+                configVal.per_env && currentEnvId
+                    ? `${configName}|${currentEnvId}`
+                    : configName;
+            const saved = customSetting[settingName];
+            // A saved value that is no longer an option (e.g. a theme that was
+            // removed) falls back to the default. An empty list means the
+            // options are filled in at runtime, so any value is kept.
+            const isValid =
+                saved !== undefined &&
+                (!configVal.options?.length ||
+                    configVal.options.includes(saved));
+            userSettings[configName] = isValid ? saved : configVal.default;
 
             return userSettings;
         },
@@ -47,16 +49,7 @@ function applyUserSettings(
 
         // Apply each settings individually
         if (key === 'theme') {
-            switch (value) {
-                case 'dark':
-                    document.body.className = 'dark-theme';
-                    break;
-                case 'lush':
-                    document.body.className = 'lush-theme';
-                    break;
-                default:
-                    document.body.className = '';
-            }
+            document.body.className = getThemeClassName(value);
         }
     }
 }

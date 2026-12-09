@@ -50,8 +50,10 @@ test('enableResizable', () => {
 });
 
 test('getCodeEditorTheme', () => {
-    expect(utils.getCodeEditorTheme('dark')).toStrictEqual('monokai');
-    expect(utils.getCodeEditorTheme('')).toStrictEqual('default');
+    expect(utils.getCodeEditorTheme('pursuit-dark')).toStrictEqual('monokai');
+    expect(utils.getCodeEditorTheme('graphite')).toStrictEqual('monokai');
+    expect(utils.getCodeEditorTheme('pursuit-light')).toStrictEqual('default');
+    expect(utils.getCodeEditorTheme('retired-theme')).toStrictEqual('default');
 });
 
 test('getQueryEngineId', () => {

@@ -4,9 +4,10 @@ import {
     FillerControllerDatasetOptions,
 } from 'chart.js';
 
-import { ColorPalette, fillColor } from 'const/chartColors';
+import { ColorPalette } from 'const/chartColors';
 import { IDataChartCellMeta } from 'const/datadoc';
 import { ChartScaleType } from 'const/dataDocChart';
+import { getThemeConfig } from 'const/themes';
 
 function processDataPoint(val: any, scale: ChartScaleType) {
     // val type validation
@@ -122,7 +123,8 @@ export function processChartJSData(
                     'scatter',
                 ].includes(chartMeta.type)
                     ? ColorPalette[colorIdx % ColorPalette.length].fillColor
-                    : (dataset.backgroundColor = fillColor[theme]);
+                    : (dataset.backgroundColor =
+                          getThemeConfig(theme).chartFill);
                 if (
                     chartMeta.type === 'bubble' ||
                     chartMeta.type === 'scatter'

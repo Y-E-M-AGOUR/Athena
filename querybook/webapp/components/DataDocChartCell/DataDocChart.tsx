@@ -5,9 +5,9 @@ import React, { MutableRefObject, useMemo } from 'react';
 import { Bar, Bubble, Doughnut, Line, Pie, Scatter } from 'react-chartjs-2';
 import { useSelector } from 'react-redux';
 
-import { fontColor } from 'const/chartColors';
 import { IDataChartCellMeta } from 'const/datadoc';
 import { ChartScaleType, chartTypeToAllowedAxisType } from 'const/dataDocChart';
+import { getThemeConfig } from 'const/themes';
 import { processChartJSData } from 'lib/chart/chart-data-processing';
 import { mapMetaToChartOptions } from 'lib/chart/chart-meta-processing';
 import {
@@ -108,13 +108,11 @@ export const DataDocChart = React.memo<IDataDocChartProps>(
         );
 
         React.useEffect(() => {
-            Chart.defaults.color = `rgb(
-            ${fontColor[theme][0]},
-            ${fontColor[theme][1]},
-            ${fontColor[theme][2]}
-        )`;
+            Chart.defaults.color = `rgb(${getThemeConfig(theme).chartText})`;
             Chart.defaults.font = {
-                family: 'Avenir Next',
+                family: getComputedStyle(document.body).getPropertyValue(
+                    '--font-sans-serif'
+                ),
                 size: 14,
                 style: 'normal',
                 weight: undefined,

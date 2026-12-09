@@ -3,7 +3,7 @@
     background-color: var(--bg);
 
     position: relative;
-    width: 50px;
+    width: 56px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -17,23 +17,41 @@
             display: flex;
             justify-content: center;
         }
-        .IconButton,
         .QueryExecutionButton,
         .InfoMenuButton,
         .QueryEngineStatusButton,
         .UserMenu {
             width: 100%;
         }
+        // Bedrock-style rail: 18px icons in quiet grey, a rounded neutral
+        // pill on hover and on the current page.
         .IconButton {
+            width: 44px;
+            border-radius: var(--border-radius-sm);
+            transition: background-color 0.15s ease-out, color 0.15s ease-out;
+
+            &.with-title {
+                padding: 8px 2px 6px;
+            }
             .Icon {
                 margin-bottom: 2px;
-                height: 24px;
+                svg {
+                    width: 18px;
+                    height: 18px;
+                }
             }
-        }
-    }
-    .sidebar-list {
-        .active {
-            background-color: var(--bg-lightest);
+            .icon-title {
+                font-size: 11px;
+            }
+            &:not(.disabled):hover {
+                background-color: var(--bg-hover);
+                color: var(--icon-hover);
+            }
+            &.active,
+            &.active:hover {
+                background-color: var(--bg-light);
+                color: var(--color-accent-dark);
+            }
         }
     }
 }

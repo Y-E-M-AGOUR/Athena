@@ -6,7 +6,6 @@ import {
     TimeScaleOptions,
 } from 'chart.js';
 
-import { backgroundColor, fillColor, fontColor } from 'const/chartColors';
 import { IDataChartCellMeta } from 'const/datadoc';
 import {
     ChartDataAggType,
@@ -20,6 +19,7 @@ import {
     IChartFormValues,
 } from 'const/dataDocChart';
 import { StatementExecutionDefaultResultSize } from 'const/queryResultLimit';
+import { getThemeConfig } from 'const/themes';
 import type { DeepPartial } from 'lib/typescript';
 import { formatNumber } from 'lib/utils/number';
 
@@ -183,12 +183,12 @@ export function mapMetaToChartOptions(
             },
             tooltip: {
                 position: 'nearest',
-                backgroundColor: backgroundColor[theme],
+                backgroundColor: getThemeConfig(theme).chartTooltip,
 
-                bodyColor: rgb(fontColor[theme]),
-                titleColor: rgb(fontColor[theme]),
+                bodyColor: rgb(getThemeConfig(theme).chartText),
+                titleColor: rgb(getThemeConfig(theme).chartText),
                 bodySpacing: 8,
-                multiKeyBackground: fillColor[theme],
+                multiKeyBackground: getThemeConfig(theme).chartFill,
                 padding: 8,
                 caretSize: 8,
                 cornerRadius: 4,
@@ -335,7 +335,7 @@ function computeScaleOptions(
     const axis: ScaleOptions = {
         grid: {
             display: true,
-            color: rgb(fontColor[theme].concat([0.25])),
+            color: rgb([...getThemeConfig(theme).chartText, 0.25]),
         },
         title: {
             display: !!axisMeta.label.length,

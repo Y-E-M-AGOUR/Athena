@@ -60,19 +60,22 @@ export const UserMenu: React.FC<IUserMenuProps> = ({
         []
     );
     const setTheme = useCallback(
-        (newTheme: 'dark' | 'default') =>
+        (newTheme: 'pursuit-dark' | 'pursuit-light') =>
             dispatch(UserActions.setUserSettings('theme', newTheme)),
         []
     );
 
     const getUserDropdownDOM = () => {
-        const showThemeToggle = theme === 'dark' || theme === 'default';
+        const showThemeToggle =
+            theme === 'pursuit-dark' || theme === 'pursuit-light';
         const themeToggle = showThemeToggle ? (
             <MenuInfoItem className="horizontal-space-between">
                 <span className="mr12">Dark Theme</span>
                 <ToggleSwitch
-                    checked={theme === 'dark'}
-                    onChange={(val) => setTheme(val ? 'dark' : 'default')}
+                    checked={theme === 'pursuit-dark'}
+                    onChange={(val) =>
+                        setTheme(val ? 'pursuit-dark' : 'pursuit-light')
+                    }
                 />
             </MenuInfoItem>
         ) : null;

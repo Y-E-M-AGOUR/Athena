@@ -89,9 +89,7 @@ const DefaultLanding: React.FC = ({ children }) => {
                 <div className="Landing-greeting">
                     Hi {titleize(userInfo.fullname || userInfo.username)},
                 </div>
-                <div className="Landing-subtitle">
-                    Welcome back to Querybook
-                </div>
+                <div className="Landing-subtitle">Welcome back to Athena</div>
             </div>
             <QuerybookSidebarUIGuide />
         </div>

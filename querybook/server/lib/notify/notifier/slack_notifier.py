@@ -15,7 +15,7 @@ class SlackNotifier(BaseNotifier):
 
     @property
     def notifier_help(self) -> str:
-        return "Recipient could be a Querybook user or a Slack user(starts with @) or channel(starts with #)"
+        return "Recipient could be an Athena user or a Slack user(starts with @) or channel(starts with #)"
 
     @property
     def notifier_format(self):

@@ -155,7 +155,7 @@ export const AdminEnvironment: React.FunctionComponent<IProps> = ({
                         <SimpleField
                             name="public"
                             type="toggle"
-                            help="If public, all users on Querybook can access this environment."
+                            help="If public, all users on Athena can access this environment."
                         />
                         <SimpleField
                             name="hidden"
@@ -283,8 +283,8 @@ export const AdminEnvironment: React.FunctionComponent<IProps> = ({
                             <AdminAuditLogButton itemType={'environment'} />
                         </Level>
                         <div className="AdminLanding-desc">
-                            Querybook provides environments for access control
-                            and scoped workspaces.
+                            Athena provides environments for access control and
+                            scoped workspaces.
                         </div>
                     </div>
                     <div className="AdminLanding-content">

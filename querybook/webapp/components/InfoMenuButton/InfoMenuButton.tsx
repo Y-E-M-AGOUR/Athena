@@ -45,7 +45,7 @@ export const InfoMenuButton: React.FunctionComponent = () => {
         const panelContent = (
             <Menu>
                 <MenuInfoItem>
-                    Querybook v<QuerybookVersion />
+                    Athena, built on Querybook v<QuerybookVersion />
                 </MenuInfoItem>
                 <MenuDivider />
                 <MenuItem

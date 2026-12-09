@@ -7,7 +7,9 @@ exports[`matches enzyme snapshots matches snapshot 1`] = `
   <span
     className="Icon"
   >
-    <Check>
+    <Check
+      strokeWidth={1.75}
+    >
       <svg
         className="lucide lucide-check"
         fill="none"
@@ -15,7 +17,7 @@ exports[`matches enzyme snapshots matches snapshot 1`] = `
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={2}
+        strokeWidth={1.75}
         viewBox="0 0 24 24"
         width={24}
         xmlns="http://www.w3.org/2000/svg"
@@ -41,7 +43,7 @@ exports[`matches test renderer snapshot serializes the styles 1`] = `
     stroke="currentColor"
     strokeLinecap="round"
     strokeLinejoin="round"
-    strokeWidth={2}
+    strokeWidth={1.75}
     viewBox="0 0 24 24"
     width={24}
     xmlns="http://www.w3.org/2000/svg"

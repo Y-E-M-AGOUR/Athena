@@ -4,6 +4,7 @@ import { vscodeTheme } from '@uiw/react-json-view/vscode';
 import React, { useCallback, useMemo } from 'react';
 
 import { StatementResultTable } from 'components/StatementResultTable/StatementResultTable';
+import { getThemeConfig } from 'const/themes';
 import { useShallowSelector } from 'hooks/redux/useShallowSelector';
 import { PythonOutputType } from 'lib/python/types';
 import { IStoreState } from 'redux/store/types';
@@ -25,7 +26,7 @@ export const PythonCellResultView = ({
 
     const themeStyle = useMemo(
         () => ({
-            ...(theme === 'dark' ? vscodeTheme : lightTheme),
+            ...(getThemeConfig(theme).dark ? vscodeTheme : lightTheme),
             '--w-rjv-background-color': 'var(--bg-lightest)',
         }),
         [theme]

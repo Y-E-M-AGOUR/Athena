@@ -54,9 +54,7 @@ export const AdminConfig = ({}) => {
     return (
         <div className="AdminTaskStatus">
             <div className="AdminLanding-top">
-                <div className="AdminLanding-title">
-                    Querybook Configuration
-                </div>
+                <div className="AdminLanding-title">Athena Configuration</div>
                 <div className="AdminLanding-desc">
                     This is a readonly view of the querybook config. Please
                     check admin_guide/infra_config.md for customization.

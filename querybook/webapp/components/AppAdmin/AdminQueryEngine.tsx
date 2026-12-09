@@ -346,8 +346,8 @@ export const AdminQueryEngine: React.FunctionComponent<IProps> = ({
                                 stacked
                                 help={() => (
                                     <div>
-                                        Didn’t find your engine? Querybook
-                                        supports more, click{' '}
+                                        Didn’t find your engine? Athena supports
+                                        more through Querybook, click{' '}
                                         <Link
                                             newTab
                                             to="https://www.querybook.org/docs/setup_guide/connect_to_query_engines/"

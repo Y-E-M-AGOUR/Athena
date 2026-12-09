@@ -1,5 +1,6 @@
 import { escape, isEqual } from 'lodash';
 
+import { getThemeConfig } from 'const/themes';
 import { PickType } from 'lib/typescript';
 
 // from: https://stackoverflow.com/questions/286141/remove-blank-attributes-from-an-object-in-javascript
@@ -134,14 +135,7 @@ export function enableResizable(
 }
 
 export function getCodeEditorTheme(theme: string) {
-    switch (theme) {
-        case 'dark':
-            return 'monokai';
-        case 'lush':
-            return 'solarized dark';
-        default:
-            return 'default';
-    }
+    return getThemeConfig(theme).dark ? 'monokai' : 'default';
 }
 
 export function getQueryEngineId(

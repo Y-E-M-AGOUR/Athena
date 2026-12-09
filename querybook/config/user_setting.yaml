@@ -1,11 +1,13 @@
 theme:
-    default: default
+    default: pursuit-light
     tab: general
     options:
-        - default
-        - dark
-        - lush
-    helper: Color themes for Querybook.
+        - pursuit-light
+        - pursuit-dark
+        - paper
+        - graphite
+        - high-contrast
+    helper: Color themes for Athena.
 
 default_environment:
     default: null
