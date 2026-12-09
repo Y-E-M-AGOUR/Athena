@@ -59,3 +59,11 @@ requirements/local.txt
 *service-account*.json
 *credentials*.json
 *client_secret*.json
+
+# Athena: query results and data exports (Pursuit data never goes in the repo)
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+exports/

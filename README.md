@@ -1,109 +1,73 @@
-# Querybook
+# Athena
 
-[![Build Status](https://github.com/pinterest/querybook/actions/workflows/lint.yml/badge.svg)](https://github.com/pinterest/querybook/actions)
-[![Github Release](https://img.shields.io/github/v/release/pinterest/querybook)](https://github.com/pinterest/querybook/releases)
-[![License](http://img.shields.io/:license-Apache%202-blue.svg)](http://www.apache.org/licenses/LICENSE-2.0.txt)
-[![Slack](https://img.shields.io/badge/Slack-Join%20our%20community-brightgreen?style=flat&logo=slack)](https://join.slack.com/t/querybook/shared_invite/zt-se82lvld-yyzRIqvIASsyYozk7jMCYQ)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/pinterest/querybook)
+Athena is a shared data workbench for [Pursuit](https://www.pursuit.org)'s product team. It's a fork of Pinterest's open-source [Querybook](https://github.com/pinterest/querybook), adapted for Pursuit's data and workflows.
 
-Querybook is a Big Data IDE that allows you to discover, create, and share data analyses, queries, and tables.
-[Check out the full documentation & feature highlights here.](https://querybook.org)
+[![License](http://img.shields.io/:license-Apache%202-blue.svg)](LICENSE)
 
-# Features
+## What it's for
 
--   📚 Organize **analyses** with rich text, queries, and charts
--   ✏️ Compose queries with **autocompletion** and hovering tooltip
--   📈 Use scheduling + charting in DataDocs to build **dashboards**
--   🙌 Live query **collaborations** with others
--   📝 Add additional **documentation** to your tables
--   🧮 Get lineage, sample queries, frequent user, search ranking based on **past query runs**
+-   **A workbench** where people write and test queries before they're certified.
+-   **A shared library** of useful uncertified queries that people pass around.
+-   **A schema map** that makes writing new queries cheaper, for people and for AI assistants like Claude.
 
-# Getting started
+From Querybook, Athena inherits a SQL editor with autocompletion, notebook-style DataDocs that mix text, queries and charts, scheduling, table documentation, and lineage built from past query runs.
 
-## Prerequisite
+## Status
 
-Please install Docker before trying out Querybook.
+Early and running locally. Today Athena has:
 
-## Quick setup
+-   Google sign-in restricted to one Google Workspace domain ([`plugins/auth_plugin/athena_google_auth.py`](plugins/auth_plugin/athena_google_auth.py))
+-   A read-only connection to Pursuit's Postgres database (configured in the admin UI, never in the repo)
 
-Pull this repo and run `make`. Visit http://localhost:10001 when the build completes.
+Planned: a schema explorer with relationship inference (an ERD) and a workflow for sharing and certifying queries.
 
-For more details on installation, [click here](docs_website/docs/setup_guide/overview.mdx)
+## Running it locally
 
-## Configuration
+### Prerequisites
 
-For infrastructure configuration, [click here](docs_website/docs/configurations/infra_config.mdx)
-For general configuration, [click here](docs_website/docs/configurations/general_config.mdx)
+-   Docker (Docker Desktop, or [Colima](https://github.com/abiosoft/colima) on macOS)
+-   OpenSearch needs `vm.max_map_count=262144` on the Docker VM. With Colima: `colima ssh -- sudo sysctl -w vm.max_map_count=262144` (this resets when the VM restarts).
 
-## Supported Integrations
+### Start
 
-### Query Engines
+```bash
+make
+```
 
--   Presto
--   Hive
--   Druid
--   Snowflake
--   Big Query
--   MySQL
--   Sqlite
--   PostgreSQL
--   [and many more...](https://www.querybook.org/docs/setup_guide/connect_to_query_engines#all-query-engines)
+Visit http://localhost:10001 when the build completes. Without further setup you get Querybook's demo username/password sign-in and a demo SQLite database.
 
-### Authentication
+### Private settings
 
--   User/Password
--   OAuth
-    -   Google Cloud OAuth
-    -   Okta OAuth
-    -   GitHub OAuth
-    -   Auth0 OAuth
--   LDAP
+Copy [`.athena.env.example`](.athena.env.example) to `.athena.env` and fill it in. `docker-compose.override.yml` loads it into the web, worker and scheduler containers. Git ignores `.athena.env`, so secrets stay on your machine.
 
-### Metastore
+To turn on Google sign-in:
 
-Can be used to fetch schema and table information for metadata enrichment.
+1. Create an OAuth client (type: Web application) in Google Cloud with the redirect URI `http://localhost:10001/oauth2callback`.
+2. Put its ID and secret in `.athena.env`, set `ATHENA_ALLOWED_EMAIL_DOMAIN`, and uncomment `AUTH_BACKEND`.
+3. Run `docker-compose up -d`.
 
--   Hive Metastore
--   Sqlalchemy Inspect
--   AWS Glue Data Catalog
+Use a separate OAuth client for production, so the production secret never sits on a laptop.
 
-### Result Storage
+### Connecting a database
 
-Use one of the following to store query results.
+In the admin UI (`/admin`), add a **Query Engine** with a read-only database user, add a **Metastore** using the same connection, and put the engine in an **Environment**. Turn the environment's **Public** setting off and add its members by hand.
 
--   Database (MySQL, Postgres, etc)
--   S3
--   Google Cloud Storage
--   Local file
+## Keeping data out of this repo
 
-### Result Export
+This repository is public. Query results, saved queries and connection settings live in the local MySQL database inside a Docker volume, never in the repo. On top of that:
 
-Upload query results from Querybook to other tools for further analyses.
+-   `.gitignore` excludes `.athena.env`, credential files and data exports (`.csv`, `.xlsx`, `.parquet`, ...).
+-   Don't commit screenshots, table names, query output or connection strings.
 
--   Google Sheets Export
--   Python export
+## Relationship to Querybook
 
-### Notification
+Athena is based on [Querybook](https://github.com/pinterest/querybook) by Pinterest, licensed under the [Apache License 2.0](LICENSE). Athena is not affiliated with or endorsed by Pinterest.
 
-Get notified upon completion of queries and DataDoc invitations via IM or email.
+Querybook's architecture, configuration and plugin system apply unchanged. Its documentation lives in [`docs_website/`](docs_website/docs/setup_guide/overview.mdx) and at [querybook.org](https://www.querybook.org).
 
--   Email
--   Slack
+Changes from upstream Querybook:
 
-# User Interface
+-   **Added:** `plugins/auth_plugin/athena_google_auth.py` and its tests, `docker-compose.override.yml`, `.athena.env.example`
+-   **Modified:** `README.md`, `AGENTS.md`, `.gitignore`
 
-Query Editor
-![](./docs_website/static/img/key_features/editor.gif)
-
-Charting
-![](./docs_website/static/img/key_features/visualization.gif)
-
-Scheduling
-![](./docs_website/static/img/key_features/scheduling.png)
-
-Lineage & Analytics
-![](./docs_website/static/img/key_features/analytics.gif)
-
-# Contributing Back
-
-See [CONTRIBUTING](CONTRIBUTING.md).
+The `upstream` git remote tracks `pinterest/querybook`, so upstream fixes can be merged in. Athena keeps its changes in plugins and config files where possible so those merges stay simple.

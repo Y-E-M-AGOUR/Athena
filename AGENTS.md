@@ -1,6 +1,13 @@
-# Querybook
+# Athena
 
-Querybook is Pinterest's open-source Big Data IDE for discovering, creating, and sharing data analyses. It combines a rich-text editor, SQL query engine, charting, scheduling, and table documentation in a single web app.
+Athena is Pursuit's data workbench, a fork of Pinterest's open-source Querybook (a Big Data IDE for discovering, creating, and sharing data analyses). It combines a rich-text editor, SQL query engine, charting, scheduling, and table documentation in a single web app. Internal names (the `querybook/` package, container names, settings) stay as upstream named them.
+
+## Athena Specifics
+
+- **Public repo.** Never commit secrets, `.athena.env`, connection strings, Pursuit table or schema names, query results, or screenshots.
+- **Private settings** go in `.athena.env` (gitignored, template in `.athena.env.example`), loaded by `docker-compose.override.yml`.
+- **Prefer plugins and config over editing upstream code** so `upstream` (pinterest/querybook) merges stay simple. Athena's sign-in is `plugins/auth_plugin/athena_google_auth.py`.
+- **List changes to upstream files** in the "Relationship to Querybook" section of `README.md` (Apache-2.0 requires noting modifications).
 
 ## Tech Stack
 

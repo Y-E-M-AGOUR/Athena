@@ -6,7 +6,7 @@ turns the part of the email before the "@" into the username. That means
 user, "jane". This backend only lets in verified accounts from the allowed
 Workspace domain.
 
-Enable it with ``AUTH_BACKEND=auth_plugin.pursuit_google_auth``. Set the
+Enable it with ``AUTH_BACKEND=auth_plugin.athena_google_auth``. Set the
 domain with ``ATHENA_ALLOWED_EMAIL_DOMAIN`` (default ``pursuit.org``).
 """
 
@@ -14,7 +14,7 @@ import os
 
 from app.auth.google_auth import GoogleLoginManager
 from app.auth.oauth_auth import OAUTH_CALLBACK_PATH
-from app.auth.utils import AuthenticationError
+from app.auth.utils import AuthenticationError, abort_unauthorized
 
 DEFAULT_ALLOWED_DOMAIN = "pursuit.org"
 
@@ -69,4 +69,17 @@ def init_app(app):
 
 
 def login(request):
+    # Querybook sends every signed-out non-API request to Google and returns
+    # there afterwards. A static file (e.g. the favicon the browser fetches on
+    # its own) would become the page you land on after sign-in, so refuse it.
+    if request.path.startswith("/static/"):
+        abort_unauthorized()
     return login_manager.login(request)
+
+
+def oauth_authorization_url():
+    # When the page isn't served by Flask (the webpack dev server on :10001),
+    # the webapp sends signed-out users to this URL. Without it the page stays
+    # blank. Querybook reads it once at startup.
+    url, _state = login_manager._get_authn_url()
+    return url
