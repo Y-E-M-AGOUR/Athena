@@ -8,6 +8,7 @@ Athena is Pursuit's data workbench, a fork of Pinterest's open-source Querybook 
 - **Private settings** go in `.athena.env` (gitignored, template in `.athena.env.example`), loaded by `docker-compose.override.yml`.
 - **Prefer plugins and config over editing upstream code** so `upstream` (pinterest/querybook) merges stay simple. Athena's sign-in is `plugins/auth_plugin/athena_google_auth.py`.
 - **List changes to upstream files** in the "Relationship to Querybook" section of `README.md` (Apache-2.0 requires noting modifications).
+- **Mark new features.** Wrap new user-facing UI in `<WhatsNew feature="...">` (`ui/WhatsNew`) and add the feature with its ship date to `const/whatsNew.ts`. While "Show what's new" is on in the user menu, it gets a dashed outline for 30 days. Mockups for Athena use the same dashed outline and a "Show what's new" toggle.
 
 ## Tech Stack
 

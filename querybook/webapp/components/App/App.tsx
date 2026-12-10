@@ -9,9 +9,12 @@ import { ComponentType } from 'const/analytics';
 import { trackClick } from 'lib/analytics';
 import { PythonProvider } from 'lib/python/python-provider';
 import { reduxStore } from 'redux/store';
+import { applySavedShowWhatsNew } from 'ui/WhatsNew/WhatsNew';
 
 // Make debugging easier
 window.reduxStore = reduxStore;
+
+applySavedShowWhatsNew();
 
 export const App = () => {
     useEffect(() => {

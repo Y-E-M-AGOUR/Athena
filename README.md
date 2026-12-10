@@ -67,12 +67,13 @@ Querybook's architecture, configuration and plugin system apply unchanged. Its d
 
 Changes from upstream Querybook:
 
--   **Added:** `plugins/auth_plugin/athena_google_auth.py` and its tests, `docker-compose.override.yml`, `.athena.env.example`, the theme list in `querybook/webapp/const/themes.ts` and its tests
+-   **Added:** `plugins/auth_plugin/athena_google_auth.py` and its tests, `docker-compose.override.yml`, `.athena.env.example`, the theme list in `querybook/webapp/const/themes.ts` and its tests, the "what's new" markers (`querybook/webapp/const/whatsNew.ts`, `querybook/webapp/ui/WhatsNew/`) and their tests
 -   **Modified:**
     -   Docs and repo settings: `README.md`, `AGENTS.md`, `.gitignore`, `jest.config.js`
     -   Name: user-facing "Querybook" text now says "Athena" (`webpack.config.js`, components, `querybook/config/*.yaml`, notifier and exporter messages)
     -   Look: the Pursuit Light, Pursuit Dark, Paper, Graphite and High Contrast themes replace Querybook's default, dark and lush (`stylesheets/_variables.scss`, `config/user_setting.yaml`), with the code editor, charts and user menu following the selected theme. Icons use a lighter 1.75 stroke, and the left sidebar is restyled
     -   Settings: a saved setting value that is no longer an option falls back to the default (`redux/user/reducer.ts`)
+    -   What's new: the user menu has a "Show what's new" switch that outlines recently added features, saved per browser (`components/UserMenu/UserMenu.tsx`, `components/App/App.tsx`)
 
 The Pursuit Design System fonts (Proxima Nova, Galano Grotesque) are licensed and not in this repo. To use them, put `ProximaNova-Regular.woff2`, `ProximaNova-Bold.woff` and `GalanoGrotesque-SemiBold.woff` in `querybook/static/fonts/pursuit/` (gitignored). Without them Athena uses the system font.
 
