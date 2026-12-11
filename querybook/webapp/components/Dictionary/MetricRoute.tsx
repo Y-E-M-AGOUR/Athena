@@ -1,12 +1,14 @@
 import React from 'react';
-import { Route, RouteComponentProps, Switch } from 'react-router-dom';
+import { Redirect, Route, RouteComponentProps, Switch } from 'react-router-dom';
 
 import { DictionaryTablePage } from './DictionaryTablePage';
 import { MetricPage } from './MetricPage';
 
 import './Dictionary.scss';
 
-const MetricRoute: React.FC<RouteComponentProps> = () => (
+const MetricRoute: React.FC<RouteComponentProps<{ env: string }>> = ({
+    match,
+}) => (
     <div className="MetricRoute">
         <Switch>
             <Route
@@ -23,15 +25,8 @@ const MetricRoute: React.FC<RouteComponentProps> = () => (
                     />
                 )}
             />
-            <Route>
-                <div className="MetricPage-empty">
-                    <h1>Metrics</h1>
-                    <p>
-                        Pick a metric from the list to see its definition,
-                        measures and notebook.
-                    </p>
-                </div>
-            </Route>
+            {/* No metric chosen: the list is in the sidebar, so go home */}
+            <Redirect to={`/${match.params.env}/`} />
         </Switch>
     </div>
 );

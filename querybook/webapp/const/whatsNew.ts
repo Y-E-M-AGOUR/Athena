@@ -4,7 +4,6 @@
 // that the marker draws nothing, and the entry and wrapper can be removed.
 export const WHATS_NEW = {
     'pursuit-themes': '2026-12-09',
-    'metrics-dictionary': '2026-12-11',
 } as const;
 
 export type WhatsNewFeature = keyof typeof WHATS_NEW;
