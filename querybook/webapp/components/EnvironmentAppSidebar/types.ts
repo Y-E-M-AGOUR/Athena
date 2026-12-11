@@ -1,1 +1,7 @@
-export type Entity = 'datadoc' | 'table' | 'snippet' | 'execution' | 'review';
+export type Entity =
+    | 'datadoc'
+    | 'table'
+    | 'metric'
+    | 'snippet'
+    | 'execution'
+    | 'review';

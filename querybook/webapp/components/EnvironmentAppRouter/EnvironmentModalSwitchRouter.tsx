@@ -10,6 +10,9 @@ import { Modal } from 'ui/Modal/Modal';
 const Landing = React.lazy(() => import('components/Landing/Landing'));
 const DataDocRoute = React.lazy(() => import('./mainRoute/DataDocRoute'));
 const BoardRoute = React.lazy(() => import('./mainRoute/BoardRoute'));
+const MetricRoute = React.lazy(
+    () => import('components/Dictionary/MetricRoute')
+);
 const EmbeddedQueryPage = React.lazy(
     () => import('components/EmbeddedQueryPage/EmbeddedQueryPage')
 );
@@ -120,6 +123,8 @@ export const EnvironmentModalSwitchRouter: React.FC = () => {
                     <Route path="/:env/" exact component={Landing} />
                     <Route path="/:env/datadoc/" component={DataDocRoute} />
                     <Route path="/:env/list/" component={BoardRoute} />
+                    <Route path="/:env/metric/" component={MetricRoute} />
+                    <Route path="/:env/dictionary/" component={MetricRoute} />
                     <Route
                         path="/:env/adhoc/"
                         render={() => <QueryComposer />}

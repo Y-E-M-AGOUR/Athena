@@ -1,0 +1,188 @@
+import clsx from 'clsx';
+import React, { useState } from 'react';
+
+import { IMeasure } from 'const/dictionary';
+import { generateFormattedDate } from 'lib/utils/datetime';
+import { Button } from 'ui/Button/Button';
+import { ThemedCodeHighlight } from 'ui/CodeHighlight/ThemedCodeHighlight';
+import { CopyButton } from 'ui/CopyButton/CopyButton';
+import { Icon } from 'ui/Icon/Icon';
+
+import { Prose } from './Prose';
+import { StatusDot } from './StatusDot';
+
+function formatResultValue(value: unknown) {
+    return typeof value === 'object' && value !== null
+        ? JSON.stringify(value)
+        : String(value);
+}
+
+const LatestResult: React.FC<{ measure: IMeasure }> = ({ measure }) => {
+    const row = measure.last_result?.rows?.[0];
+    if (!row) {
+        return <span className="MeasureTable-value none">Not run yet</span>;
+    }
+    const entries = Object.entries(row);
+    return (
+        <span
+            className="MeasureTable-value"
+            title={entries
+                .map(([key, value]) => `${key}: ${formatResultValue(value)}`)
+                .join('\n')}
+        >
+            {entries.slice(0, 3).map(([key, value], index) => (
+                <React.Fragment key={key}>
+                    {index > 0 && ' · '}
+                    {key.replace(/_/g, ' ')} <b>{formatResultValue(value)}</b>
+                </React.Fragment>
+            ))}
+        </span>
+    );
+};
+
+export const MeasureTable: React.FC<{
+    measures: IMeasure[];
+    onEdit: () => void;
+    onOpenNotebook: () => void;
+}> = ({ measures, onEdit, onOpenNotebook }) => {
+    const [open, setOpen] = useState<Set<number>>(new Set());
+    const toggle = (id: number) =>
+        setOpen((current) => {
+            const next = new Set(current);
+            if (!next.delete(id)) {
+                next.add(id);
+            }
+            return next;
+        });
+
+    if (!measures.length) {
+        return (
+            <div className="DictionaryEmpty">
+                <span>This metric has no measures yet.</span>
+                <Button icon="Plus" title="Add measure" onClick={onEdit} />
+            </div>
+        );
+    }
+
+    const maxRuns = Math.max(1, ...measures.map((m) => m.runs ?? 0));
+
+    return (
+        <div className="MeasureTable">
+            <div className="MeasureTable-head">
+                <span>Measure</span>
+                <span>Latest result</span>
+                <span>Validated</span>
+                <span>Runs · 30 days</span>
+                <span />
+            </div>
+            {measures.map((measure) => {
+                const isOpen = open.has(measure.id);
+                return (
+                    <div
+                        key={measure.id}
+                        className={clsx('MeasureTable-item', { open: isOpen })}
+                    >
+                        <button
+                            className="MeasureTable-row"
+                            aria-expanded={isOpen}
+                            onClick={() => toggle(measure.id)}
+                        >
+                            <span className="MeasureTable-name">
+                                <StatusDot status={measure.status} />
+                                <span>{measure.label}</span>
+                            </span>
+                            <LatestResult measure={measure} />
+                            <span
+                                className={clsx('MeasureTable-value', {
+                                    none: !measure.last_validated_at,
+                                })}
+                            >
+                                {measure.last_validated_at
+                                    ? generateFormattedDate(
+                                          measure.last_validated_at
+                                      )
+                                    : '—'}
+                            </span>
+                            <span className="MeasureTable-runs">
+                                {measure.sql_query ? (
+                                    <>
+                                        <span>{measure.runs ?? 0}</span>
+                                        <span className="DictionaryBar">
+                                            <i
+                                                style={{
+                                                    width: `${
+                                                        ((measure.runs ?? 0) /
+                                                            maxRuns) *
+                                                        100
+                                                    }%`,
+                                                }}
+                                            />
+                                        </span>
+                                    </>
+                                ) : (
+                                    <span className="DictionaryFaint">—</span>
+                                )}
+                            </span>
+                            <Icon
+                                name="ChevronRight"
+                                size={15}
+                                className="MeasureTable-chevron"
+                            />
+                        </button>
+                        {isOpen && (
+                            <div className="MeasureTable-detail">
+                                {measure.definition && (
+                                    <Prose text={measure.definition} />
+                                )}
+                                {measure.sql_query ? (
+                                    <>
+                                        <div className="MeasureTable-sql">
+                                            <ThemedCodeHighlight
+                                                value={measure.sql_query}
+                                                language="text/x-pgsql"
+                                            />
+                                        </div>
+                                        <div className="MeasureTable-actions">
+                                            <Button
+                                                icon="Play"
+                                                title="Open in notebook"
+                                                color="accent"
+                                                onClick={onOpenNotebook}
+                                            />
+                                            <CopyButton
+                                                copyText={measure.sql_query}
+                                                title="Copy SQL"
+                                            />
+                                            <Button
+                                                icon="Edit"
+                                                title="Edit"
+                                                theme="text"
+                                                onClick={onEdit}
+                                            />
+                                            <span className="DictionaryFaint">
+                                                Runs from the notebook count
+                                                toward this measure
+                                            </span>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="DictionaryEmpty">
+                                        <span>
+                                            No query yet. Add one and it becomes
+                                            a cell in this metric's notebook.
+                                        </span>
+                                        <Button
+                                            icon="Plus"
+                                            title="Add query"
+                                            onClick={onEdit}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+};

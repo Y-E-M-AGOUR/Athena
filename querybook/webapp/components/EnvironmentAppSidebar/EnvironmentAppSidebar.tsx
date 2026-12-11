@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { DataDocNavigator } from 'components/DataDocNavigator/DataDocNavigator';
 import { DataDocSchemaNavigator } from 'components/DataDocSchemaNavigator/DataDocSchemaNavigator';
+import { MetricsNavigator } from 'components/Dictionary/MetricsNavigator';
 import { QueryReviewsNavigator } from 'components/QueryReviewsNavigator/QueryReviewsNavigator';
 import { QuerySnippetNavigator } from 'components/QuerySnippetNavigator/QuerySnippetNavigator';
 import { QueryViewNavigator } from 'components/QueryViewNavigator/QueryViewNavigator';
@@ -83,6 +84,8 @@ export const EnvironmentAppSidebar: React.FunctionComponent = () => {
                 <DataDocNavigator />
             ) : entity === 'table' ? (
                 <DataDocSchemaNavigator />
+            ) : entity === 'metric' ? (
+                <MetricsNavigator />
             ) : entity === 'snippet' ? (
                 <QuerySnippetNavigator
                     onQuerySnippetSelect={(querySnippet) =>

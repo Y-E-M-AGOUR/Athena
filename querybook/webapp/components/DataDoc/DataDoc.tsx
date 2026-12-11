@@ -13,6 +13,7 @@ import { DataDocCell } from 'components/DataDocCell/DataDocCell';
 import { DataDocLeftSidebar } from 'components/DataDocLeftSidebar/DataDocLeftSidebar';
 import { DataDocRightSidebar } from 'components/DataDocRightSidebar/DataDocRightSidebar';
 import { DataDocTemplateCell } from 'components/DataDocTemplateButton/DataDocTemplateCell';
+import { MetricNotebookBanner } from 'components/Dictionary/MetricNotebookBanner';
 import {
     ISearchAndReplaceHandles,
     SearchAndReplace,
@@ -780,6 +781,7 @@ class DataDocComponent extends React.PureComponent<IProps, IState> {
                         isSaving={isSaving}
                         lastUpdated={lastUpdated}
                     />
+                    <MetricNotebookBanner dataDocId={dataDoc.id} />
                     <div className={docClassName}>
                         <DataDocTemplateCell
                             dataDoc={dataDoc}

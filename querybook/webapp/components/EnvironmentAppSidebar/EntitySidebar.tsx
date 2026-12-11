@@ -13,6 +13,7 @@ import { queryMetastoresSelector } from 'redux/dataSources/selector';
 import { currentEnvironmentSelector } from 'redux/environment/selector';
 import { IconButton } from 'ui/Button/IconButton';
 import { Link } from 'ui/Link/Link';
+import { WhatsNew } from 'ui/WhatsNew/WhatsNew';
 
 import { Entity } from './types';
 
@@ -134,6 +135,16 @@ export const EntitySidebar: React.FunctionComponent<IEntitySidebarProps> =
                             title="Tables"
                         />
                     ) : null}
+                    <WhatsNew feature="metrics-dictionary">
+                        <IconButton
+                            icon="BookOpen"
+                            tooltip="Metrics"
+                            tooltipPos="right"
+                            active={selectedEntity === 'metric'}
+                            onClick={() => onSelectEntity('metric')}
+                            title="Metrics"
+                        />
+                    </WhatsNew>
                     <IconButton
                         icon="Code"
                         tooltip="Snippets"
