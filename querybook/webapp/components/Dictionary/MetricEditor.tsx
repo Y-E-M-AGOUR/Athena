@@ -16,29 +16,6 @@ import { Icon } from 'ui/Icon/Icon';
 
 import { useMetricList } from './useMetricList';
 
-const FIELD_KEYS: Array<keyof IMetricFields> = [
-    'name',
-    'area',
-    'status',
-    'is_north_star',
-    'owner',
-    'team',
-    'definition',
-    'population',
-    'caveats',
-];
-
-function editableMeasure(measure: IMeasure): IMeasure {
-    return {
-        id: measure.id,
-        label: measure.label,
-        status: measure.status,
-        is_rate: measure.is_rate,
-        definition: measure.definition,
-        sql_query: measure.sql_query,
-    };
-}
-
 const StatusSelect: React.FC<{
     value: DictionaryStatus;
     onChange: (status: DictionaryStatus) => void;
@@ -84,9 +61,8 @@ export const MetricEditor: React.FC<{
         population: metric.population,
         caveats: metric.caveats,
     }));
-    const [measures, setMeasures] = useState<IMeasure[]>(() =>
-        metric.measures.map(editableMeasure)
-    );
+    // The server reads only the editable keys of each measure
+    const [measures, setMeasures] = useState<IMeasure[]>(metric.measures);
     const [saving, setSaving] = useState(false);
 
     const setField = <K extends keyof IMetricFields>(
@@ -111,8 +87,8 @@ export const MetricEditor: React.FC<{
             return;
         }
         const changed = Object.fromEntries(
-            FIELD_KEYS.filter((key) => fields[key] !== metric[key]).map(
-                (key) => [key, fields[key]]
+            Object.entries(fields).filter(
+                ([key, value]) => value !== metric[key]
             )
         );
         setSaving(true);

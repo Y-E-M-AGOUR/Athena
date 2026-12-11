@@ -10,8 +10,6 @@ import { Loading } from 'ui/Loading/Loading';
 
 import { StatusDot } from './StatusDot';
 
-import './Dictionary.scss';
-
 export const DictionaryTablePage: React.FC<{ tableName: string }> = ({
     tableName,
 }) => {

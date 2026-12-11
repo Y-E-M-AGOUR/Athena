@@ -476,7 +476,7 @@ def import_dictionary(environment_id, data, session=None):
         metric.columns = [
             DictionaryMetricColumn(
                 table_name=column["table_name"],
-                column_name=column["column_name"],
+                column_name=column.get("column_name"),
                 role=column.get("role"),
                 note=column.get("note"),
             )

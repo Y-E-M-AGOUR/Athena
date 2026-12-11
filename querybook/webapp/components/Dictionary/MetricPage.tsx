@@ -24,8 +24,6 @@ import { Prose, splitParagraphs } from './Prose';
 import { StatusPill } from './StatusDot';
 import { notifyMetricsChanged } from './useMetricList';
 
-import './Dictionary.scss';
-
 function useOpenNotebook(metricId: number) {
     const environment = useSelector(currentEnvironmentSelector);
     const queryEngines = useSelector(queryEngineSelector);
