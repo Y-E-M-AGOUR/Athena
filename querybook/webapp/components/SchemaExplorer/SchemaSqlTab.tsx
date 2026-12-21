@@ -26,10 +26,6 @@ export const SchemaSqlTab: React.FC<IProps> = ({ table, index, engineId }) => {
     );
     const [key, setKey] = React.useState('preview');
     const [column, setColumn] = React.useState(library.defaultColumn);
-    React.useEffect(() => {
-        setKey('preview');
-        setColumn(library.defaultColumn);
-    }, [library]);
 
     const item = library.items.find((i) => i.key === key) ?? library.items[0];
     const sql = item.sql(column);

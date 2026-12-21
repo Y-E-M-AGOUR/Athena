@@ -74,138 +74,136 @@ export const TableDrawer: React.FC<IProps> = ({
                 size="small"
             />
 
-            {tab === 'samples' && (
-                <div className="SchemaDrawer-body">
-                    <SchemaSamplesTab tableId={table.id} />
-                </div>
-            )}
-            {tab === 'sql' && (
-                <div className="SchemaDrawer-body">
+            <div className="SchemaDrawer-body">
+                {tab === 'samples' && <SchemaSamplesTab tableId={table.id} />}
+                {tab === 'sql' && (
+                    // Keyed so another table starts on its own defaults
                     <SchemaSqlTab
+                        key={table.id}
                         table={table}
                         index={index}
                         engineId={engineId}
                     />
-                </div>
-            )}
-            {tab === 'overview' && (
-                <div className="SchemaDrawer-body">
-                    <dl className="SchemaDrawer-facts">
-                        <div>
-                            <dt>Rows (estimate)</dt>
-                            <dd>
-                                {table.row_estimate == null
-                                    ? 'Unknown'
-                                    : table.row_estimate.toLocaleString()}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Size</dt>
-                            <dd>{formatBytes(table.size_bytes)}</dd>
-                        </div>
-                        <div>
-                            <dt>Primary key</dt>
-                            <dd className="mono">
-                                {table.primary_key.join(', ') || 'None'}
-                            </dd>
-                        </div>
-                    </dl>
+                )}
+                {tab === 'overview' && (
+                    <>
+                        <dl className="SchemaDrawer-facts">
+                            <div>
+                                <dt>Rows (estimate)</dt>
+                                <dd>
+                                    {table.row_estimate == null
+                                        ? 'Unknown'
+                                        : table.row_estimate.toLocaleString()}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Size</dt>
+                                <dd>{formatBytes(table.size_bytes)}</dd>
+                            </div>
+                            <div>
+                                <dt>Primary key</dt>
+                                <dd className="mono">
+                                    {table.primary_key.join(', ') || 'None'}
+                                </dd>
+                            </div>
+                        </dl>
 
-                    <button
-                        type="button"
-                        className="SchemaDrawer-open"
-                        onClick={() =>
-                            navigateWithinEnv(`/table/${table.id}/`, {
-                                isModal: true,
-                            })
-                        }
-                    >
-                        Open table page: stats, lineage and docs
-                    </button>
+                        <button
+                            type="button"
+                            className="SchemaDrawer-open"
+                            onClick={() =>
+                                navigateWithinEnv(`/table/${table.id}/`, {
+                                    isModal: true,
+                                })
+                            }
+                        >
+                            Open table page: stats, lineage and docs
+                        </button>
 
-                    {metrics.length > 0 && (
-                        <>
-                            <h3>Used by metrics · {metrics.length}</h3>
-                            <ul className="SchemaDrawer-links">
-                                {metrics.map((metric) => (
-                                    <li key={metric.id}>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                navigateWithinEnv(
-                                                    `/metric/${metric.id}/`
-                                                )
-                                            }
-                                        >
-                                            <span>{metric.name}</span>
-                                            <span className="SchemaDrawer-area">
-                                                {metric.area}
-                                            </span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    )}
-
-                    <RelationshipList
-                        title="References"
-                        empty="This table doesn't point at any other table."
-                        relationships={outgoing}
-                        otherEnd={(r) => r.to_table_id}
-                        describe={(r) =>
-                            `${r.from_columns.join(', ')} → ${r.to_columns.join(
-                                ', '
-                            )}`
-                        }
-                        index={index}
-                        onFocus={onFocus}
-                    />
-                    <RelationshipList
-                        title="Referenced by"
-                        empty="No other table points at this one."
-                        relationships={incoming}
-                        otherEnd={(r) => r.from_table_id}
-                        describe={(r) => r.from_columns.join(', ')}
-                        index={index}
-                        onFocus={onFocus}
-                    />
-
-                    <h3>Columns · {table.columns.length}</h3>
-                    <table className="SchemaDrawer-columns">
-                        <tbody>
-                            {table.columns.map((column) => (
-                                <tr key={column.name}>
-                                    <td className="mono">
-                                        {column.name}
-                                        {primaryKey.has(column.name) && (
-                                            <span className="SchemaTag pk">
-                                                PK
-                                            </span>
-                                        )}
-                                        {linkedColumns.has(column.name) && (
-                                            <span
-                                                className={`SchemaTag ${linkedColumns.get(
-                                                    column.name
-                                                )}`}
+                        {metrics.length > 0 && (
+                            <>
+                                <h3>Used by metrics · {metrics.length}</h3>
+                                <ul className="SchemaDrawer-links">
+                                    {metrics.map((metric) => (
+                                        <li key={metric.id}>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    navigateWithinEnv(
+                                                        `/metric/${metric.id}/`
+                                                    )
+                                                }
                                             >
-                                                {linkedColumns.get(
-                                                    column.name
-                                                ) === 'fk'
-                                                    ? 'FK'
-                                                    : '~FK'}
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="mono SchemaDrawer-type">
-                                        {column.type}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+                                                <span>{metric.name}</span>
+                                                <span className="SchemaDrawer-area">
+                                                    {metric.area}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+
+                        <RelationshipList
+                            title="References"
+                            empty="This table doesn't point at any other table."
+                            relationships={outgoing}
+                            otherEnd={(r) => r.to_table_id}
+                            describe={(r) =>
+                                `${r.from_columns.join(
+                                    ', '
+                                )} → ${r.to_columns.join(', ')}`
+                            }
+                            index={index}
+                            onFocus={onFocus}
+                        />
+                        <RelationshipList
+                            title="Referenced by"
+                            empty="No other table points at this one."
+                            relationships={incoming}
+                            otherEnd={(r) => r.from_table_id}
+                            describe={(r) => r.from_columns.join(', ')}
+                            index={index}
+                            onFocus={onFocus}
+                        />
+
+                        <h3>Columns · {table.columns.length}</h3>
+                        <table className="SchemaDrawer-columns">
+                            <tbody>
+                                {table.columns.map((column) => (
+                                    <tr key={column.name}>
+                                        <td className="mono">
+                                            {column.name}
+                                            {primaryKey.has(column.name) && (
+                                                <span className="SchemaTag pk">
+                                                    PK
+                                                </span>
+                                            )}
+                                            {linkedColumns.has(column.name) && (
+                                                <span
+                                                    className={`SchemaTag ${linkedColumns.get(
+                                                        column.name
+                                                    )}`}
+                                                >
+                                                    {linkedColumns.get(
+                                                        column.name
+                                                    ) === 'fk'
+                                                        ? 'FK'
+                                                        : '~FK'}
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="mono SchemaDrawer-type">
+                                            {column.type}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </>
+                )}
+            </div>
         </aside>
     );
 };
@@ -228,7 +226,9 @@ const RelationshipList: React.FC<{
                 {relationships.map((r) => {
                     const other = index.tables.get(otherEnd(r));
                     return (
-                        <li key={`${r.from_table_id}:${r.from_columns}`}>
+                        <li
+                            key={`${r.from_table_id}:${r.from_columns}>${r.to_table_id}`}
+                        >
                             <button
                                 type="button"
                                 onClick={() => onFocus(other.id)}

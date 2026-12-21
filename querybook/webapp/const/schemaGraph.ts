@@ -47,14 +47,14 @@ export function indexGraph(graph: ISchemaGraph): IGraphIndex {
         if (!tables.has(r.from_table_id) || !tables.has(r.to_table_id)) {
             continue;
         }
-        outgoing.set(r.from_table_id, [
-            ...(outgoing.get(r.from_table_id) ?? []),
-            r,
-        ]);
-        incoming.set(r.to_table_id, [
-            ...(incoming.get(r.to_table_id) ?? []),
-            r,
-        ]);
+        if (!outgoing.has(r.from_table_id)) {
+            outgoing.set(r.from_table_id, []);
+        }
+        outgoing.get(r.from_table_id).push(r);
+        if (!incoming.has(r.to_table_id)) {
+            incoming.set(r.to_table_id, []);
+        }
+        incoming.get(r.to_table_id).push(r);
     }
     return { tables, outgoing, incoming };
 }
