@@ -18,3 +18,4 @@ from .survey import *
 from .github import *
 from .query_review import *
 from .dictionary import *
+from .schema_graph import *

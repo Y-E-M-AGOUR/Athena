@@ -13,6 +13,7 @@ import { queryMetastoresSelector } from 'redux/dataSources/selector';
 import { currentEnvironmentSelector } from 'redux/environment/selector';
 import { IconButton } from 'ui/Button/IconButton';
 import { Link } from 'ui/Link/Link';
+import { WhatsNew } from 'ui/WhatsNew/WhatsNew';
 
 import { Entity } from './types';
 
@@ -99,6 +100,23 @@ export const EntitySidebar: React.FunctionComponent<IEntitySidebarProps> =
                                         }
                                     />
                                 </Link>
+                                {queryMetastores.length ? (
+                                    <WhatsNew feature="schema-explorer">
+                                        <Link
+                                            to={`/${environment.name}/schema/`}
+                                        >
+                                            <IconButton
+                                                icon="Network"
+                                                tooltip="Schema Explorer"
+                                                tooltipPos="right"
+                                                active={location.pathname.startsWith(
+                                                    `/${environment.name}/schema/`
+                                                )}
+                                                title="Schema"
+                                            />
+                                        </Link>
+                                    </WhatsNew>
+                                ) : null}
                             </>
                         )}
                     />

@@ -1,3 +1,3 @@
-ALL_PLUGIN_METASTORE_LOADERS = [
+from .athena_sqlalchemy_loader import AthenaSqlAlchemyMetastoreLoader
 
-]
+ALL_PLUGIN_METASTORE_LOADERS = [AthenaSqlAlchemyMetastoreLoader]

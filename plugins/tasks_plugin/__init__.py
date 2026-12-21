@@ -1,2 +1,1 @@
-# from tasks.delete_mysql_cache import delete_mysql_cache
-# delete_mysql_cache
+from .schema_graph import refresh_schema_graph  # noqa: F401

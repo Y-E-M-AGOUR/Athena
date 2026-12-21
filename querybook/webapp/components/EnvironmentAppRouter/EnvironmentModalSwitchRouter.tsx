@@ -13,6 +13,9 @@ const BoardRoute = React.lazy(() => import('./mainRoute/BoardRoute'));
 const MetricRoute = React.lazy(
     () => import('components/Dictionary/MetricRoute')
 );
+const SchemaExplorerRoute = React.lazy(
+    () => import('components/SchemaExplorer/SchemaExplorerRoute')
+);
 const EmbeddedQueryPage = React.lazy(
     () => import('components/EmbeddedQueryPage/EmbeddedQueryPage')
 );
@@ -125,6 +128,10 @@ export const EnvironmentModalSwitchRouter: React.FC = () => {
                     <Route path="/:env/list/" component={BoardRoute} />
                     <Route path="/:env/metric/" component={MetricRoute} />
                     <Route path="/:env/dictionary/" component={MetricRoute} />
+                    <Route
+                        path="/:env/schema/:metastoreId?/"
+                        component={SchemaExplorerRoute}
+                    />
                     <Route
                         path="/:env/adhoc/"
                         render={() => <QueryComposer />}
