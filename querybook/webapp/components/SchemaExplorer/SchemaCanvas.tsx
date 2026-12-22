@@ -9,6 +9,7 @@ import ReactFlow, {
     Node,
     ReactFlowProvider,
     useReactFlow,
+    useStore,
 } from 'reactflow';
 
 import 'reactflow/dist/style.css';
@@ -208,6 +209,20 @@ const Canvas: React.FC<IProps> = ({
         const frame = requestAnimationFrame(() => fitView({ duration: 300 }));
         return () => cancelAnimationFrame(frame);
     }, [layout, fitView]);
+
+    // And when a side panel or the window changes the space it has, unless
+    // the reader is looking at one table.
+    const width = useStore((state) => state.width);
+    const height = useStore((state) => state.height);
+    React.useEffect(() => {
+        if (selectedId != null) {
+            return;
+        }
+        const timer = setTimeout(() => fitView({ duration: 200 }), 150);
+        return () => clearTimeout(timer);
+        // Only a new size re-frames, not closing a table
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [width, height, fitView]);
 
     React.useEffect(() => {
         const p = positions.get(focus.id);

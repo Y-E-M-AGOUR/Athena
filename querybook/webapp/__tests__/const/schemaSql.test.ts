@@ -20,6 +20,7 @@ function table(
         primary_key: primaryKey,
         row_estimate: null,
         size_bytes: null,
+        unreadable_columns: [],
         columns: columns.map(([n, type]) => ({ name: n, type })),
     };
 }
@@ -202,5 +203,65 @@ describe('buildJoinQuery', () => {
                 'limit 100;',
             ].join('\n')
         );
+    });
+});
+
+describe('when the login may not read every column', () => {
+    const people = {
+        ...table(
+            1,
+            'public',
+            'people',
+            [
+                ['id', 'int'],
+                ['Full Name', 'text'],
+                ['password_hash', 'text'],
+            ],
+            ['id']
+        ),
+        unreadable_columns: ['password_hash'],
+    };
+    const orders = table(2, 'public', 'orders', [
+        ['id', 'int'],
+        ['person_id', 'int'],
+    ]);
+    const relationship = {
+        from_table_id: 2,
+        from_columns: ['person_id'],
+        to_table_id: 1,
+        to_columns: ['id'],
+        kind: 'fk' as const,
+    };
+    const index = indexGraph({
+        synced_at: null,
+        reads_relationships: true,
+        tables: [people, orders],
+        relationships: [relationship],
+    });
+
+    test('no starter query names the column or selects *', () => {
+        const { items } = buildSqlLibrary(people, index);
+        for (const item of items) {
+            expect(item.sql('id')).not.toMatch(/password_hash|(?<!\()\*/);
+        }
+        expect(items[0].sql('id')).toContain('select id, "Full Name"\n');
+    });
+
+    test('a join lists its readable columns and keeps * for the rest', () => {
+        const sql = buildJoinQuery(
+            { from_table_id: 1, joins: [{ table_id: 2, relationship }] },
+            [1, 2],
+            index
+        );
+        expect(sql).toContain('select\n  p.id, p."Full Name",\n  o.*\nfrom');
+    });
+
+    test('a table with nothing readable still produces valid SQL', () => {
+        const locked = {
+            ...people,
+            unreadable_columns: people.columns.map((c) => c.name),
+        };
+        const { items } = buildSqlLibrary(locked, index);
+        expect(items[0].sql('')).toContain('select *\n');
     });
 });

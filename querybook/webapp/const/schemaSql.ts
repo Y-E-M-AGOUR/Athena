@@ -33,6 +33,22 @@ export function quoteTable(table: IGraphTable): string {
     return `${quoteIdent(table.schema)}.${quoteIdent(table.name)}`;
 }
 
+export function readableColumns(table: IGraphTable) {
+    return table.columns.filter(
+        (c) => !table.unreadable_columns.includes(c.name)
+    );
+}
+
+/** What to select for "every column". Postgres refuses `*` when the login
+ * may not read one of them, so then the readable ones are listed. */
+function selectAll(table: IGraphTable, alias?: string): string {
+    const prefix = alias ? `${alias}.` : '';
+    const readable = readableColumns(table);
+    return table.unreadable_columns.length && readable.length
+        ? readable.map((c) => `${prefix}${quoteIdent(c.name)}`).join(', ')
+        : `${prefix}*`;
+}
+
 function literal(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
 }
@@ -67,7 +83,7 @@ const MAX_NULL_COLUMNS = 60;
 export function buildSqlLibrary(table: IGraphTable, index: IGraphIndex) {
     const tn = quoteTable(table);
     const q = quoteIdent;
-    const columns = table.columns;
+    const columns = readableColumns(table);
     const pk = table.primary_key;
     const isTime = (type: string) => /timestamp|date/i.test(type);
     const created =
@@ -102,7 +118,7 @@ export function buildSqlLibrary(table: IGraphTable, index: IGraphIndex) {
         'Explore',
         'preview',
         'First 10 rows',
-        () => `select *\nfrom ${tn}\nlimit 10;`
+        () => `select ${selectAll(table)}\nfrom ${tn}\nlimit 10;`
     );
     if (created || pk.length) {
         add(
@@ -110,9 +126,9 @@ export function buildSqlLibrary(table: IGraphTable, index: IGraphIndex) {
             'newest',
             'Newest 20',
             () =>
-                `-- Newest rows, ordered by ${orderColumn}\nselect *\nfrom ${tn}\norder by ${q(
-                    orderColumn
-                )} desc\nlimit 20;`
+                `-- Newest rows, ordered by ${orderColumn}\nselect ${selectAll(
+                    table
+                )}\nfrom ${tn}\norder by ${q(orderColumn)} desc\nlimit 20;`
         );
     }
     add(
@@ -262,7 +278,10 @@ export function buildSqlLibrary(table: IGraphTable, index: IGraphIndex) {
                 () =>
                     `-- ${table.name} → ${parent.name} via ${via}${note(
                         r
-                    )}\nselect a.*, b.*\nfrom ${tn} a\njoin ${quoteTable(
+                    )}\nselect ${selectAll(table, 'a')}, ${selectAll(
+                        parent,
+                        'b'
+                    )}\nfrom ${tn} a\njoin ${quoteTable(
                         parent
                     )} b\n  on ${joinCondition(r, 'a', 'b')}\nlimit 20;`
             );
@@ -299,9 +318,9 @@ export function buildSqlLibrary(table: IGraphTable, index: IGraphIndex) {
                         table.name
                     } row${note(r)}\nselect ${r.to_columns
                         .map((c) => `p.${q(c)}`)
-                        .join(
-                            ', '
-                        )}, count(c.*) as child_rows\nfrom ${tn} p\nleft join ${quoteTable(
+                        .join(', ')}, count(c.${q(
+                        r.from_columns[0]
+                    )}) as child_rows\nfrom ${tn} p\nleft join ${quoteTable(
                         child
                     )} c\n  on ${joinCondition(
                         r,
@@ -360,7 +379,7 @@ export function buildJoinQuery(
     const picked = new Set(pickedIds);
     const columns = ordered
         .filter((t) => picked.has(t.id))
-        .map((t) => `  ${alias.get(t.id)}.*`)
+        .map((t) => `  ${selectAll(t, alias.get(t.id))}`)
         .join(',\n');
     const joins = plan.joins.map(({ table_id: id, relationship: r }) => {
         const table = index.tables.get(id);

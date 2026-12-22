@@ -40,6 +40,8 @@ class DataTableGraphInfo(Base):
     primary_key = sql.Column(sql.JSON, nullable=False)
     row_estimate = sql.Column(sql.BigInteger)
     size_bytes = sql.Column(sql.BigInteger)
+    # Columns the metastore's login may not select, so `select *` would fail
+    unreadable_columns = sql.Column(sql.JSON)
 
 
 class DataTableRelationship(Base):

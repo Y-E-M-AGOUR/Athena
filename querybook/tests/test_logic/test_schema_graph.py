@@ -237,3 +237,18 @@ def test_plan_joins_uses_inferred_links_when_needed():
 
 def test_plan_joins_reports_disconnected_tables():
     assert logic.plan_joins([1, 5], [_rel(1, 2)]) is None
+
+
+def test_unreadable_columns_round_trip(metastore_id):
+    logic.save_schema_graph(
+        metastore_id, _metadata(unreadable_columns={("public", "users"): ["email"]})
+    )
+
+    tables = {
+        (t["schema"], t["name"]): t
+        for t in logic.get_schema_graph(metastore_id)["tables"]
+    }
+    assert tables[("public", "users")]["unreadable_columns"] == ["email"]
+    assert tables[("ops", "users")]["unreadable_columns"] == []
+    assert logic.get_unreadable_columns(tables[("public", "users")]["id"]) == ["email"]
+    assert logic.get_unreadable_columns(-1) == []

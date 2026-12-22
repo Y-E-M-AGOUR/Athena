@@ -48,6 +48,19 @@ join pg_namespace n on n.oid = c.relnamespace
 where c.relkind in ('r', 'p', 'm') and n.nspname not in {SYSTEM_SCHEMAS}
 """
 
+# A login can be granted some columns of a table and not others, for example
+# everything but password hashes.
+POSTGRES_UNREADABLE_COLUMNS = f"""
+select n.nspname, c.relname, array_agg(a.attname order by a.attnum)
+from pg_attribute a
+join pg_class c on c.oid = a.attrelid
+join pg_namespace n on n.oid = c.relnamespace
+where c.relkind in ('r', 'p', 'v', 'm', 'f') and n.nspname not in {SYSTEM_SCHEMAS}
+  and a.attnum > 0 and not a.attisdropped
+  and not has_column_privilege(c.oid, a.attnum, 'select')
+group by n.nspname, c.relname
+"""
+
 
 class AthenaSqlAlchemyMetastoreLoader(SqlAlchemyMetastoreLoader):
     def load(self):
@@ -83,6 +96,8 @@ class AthenaSqlAlchemyMetastoreLoader(SqlAlchemyMetastoreLoader):
         for schema, table, rows, size in run(POSTGRES_SIZES):
             metadata.row_estimates[(schema, table)] = rows
             metadata.size_bytes[(schema, table)] = size
+        for schema, table, columns in run(POSTGRES_UNREADABLE_COLUMNS):
+            metadata.unreadable_columns[(schema, table)] = list(columns)
         return metadata
 
     def _read_with_inspector(self) -> SchemaGraphMetadata:

@@ -48,6 +48,11 @@
     flex-direction: column;
     gap: 22px;
 
+    // Scroll when the sidebar is long, rather than squash the warning
+    > * {
+        flex: none;
+    }
+
     h1 {
         font-size: var(--large-text-size);
         font-weight: var(--extra-bold-font);
@@ -124,6 +129,10 @@
         cursor: pointer;
         font-size: var(--small-text-size);
 
+        span {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
         span:last-child {
             font-size: var(--xsmall-text-size);
             color: var(--text-light);
@@ -241,6 +250,13 @@
     .react-flow__node-label {
         pointer-events: none;
     }
+    .react-flow__attribution {
+        background: transparent;
+
+        a {
+            color: var(--text-lightest);
+        }
+    }
     .react-flow__controls {
         box-shadow: none;
         border: 1px solid var(--bg-light);
@@ -287,7 +303,7 @@
     &.picked {
         opacity: 1;
         // An outline, so the card keeps its size
-        outline: 2px dashed var(--color-accent);
+        outline: 2px solid var(--color-accent);
         outline-offset: 2px;
         background: var(--color-accent-lightest);
     }
@@ -385,7 +401,7 @@
 .SchemaFamilyNode {
     width: 100%;
     height: 100%;
-    border: 1px dashed var(--bg-dark);
+    border: 1px solid var(--bg-dark);
     border-radius: var(--border-radius);
 
     span {
@@ -426,15 +442,17 @@
 
 .SchemaEdge {
     .react-flow__edge-path {
-        stroke: var(--text-lightest);
-        stroke-width: 1.2;
+        stroke: var(--text-light);
+        stroke-width: 1.8;
+        // Keep links readable when the whole map is in view
+        vector-effect: non-scaling-stroke;
     }
     &.inferred .react-flow__edge-path {
         stroke-dasharray: 5 4;
     }
     &.hot .react-flow__edge-path {
         stroke: var(--color-accent);
-        stroke-width: 2;
+        stroke-width: 3;
     }
     &.faint {
         opacity: 0.25;
@@ -576,11 +594,15 @@
     flex: 1;
     overflow-y: auto;
     padding: 4px 18px 24px;
+
+    .mono {
+        overflow-wrap: anywhere;
+    }
 }
 
 .SchemaDrawer-facts {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin: 14px 0 0;
 

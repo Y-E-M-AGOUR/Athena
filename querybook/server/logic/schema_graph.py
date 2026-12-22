@@ -39,6 +39,8 @@ class SchemaGraphMetadata:
     foreign_keys: List[ForeignKey] = field(default_factory=list)
     row_estimates: Dict[TableName, Optional[int]] = field(default_factory=dict)
     size_bytes: Dict[TableName, Optional[int]] = field(default_factory=dict)
+    # Only tables with a column the login may not select
+    unreadable_columns: Dict[TableName, List[str]] = field(default_factory=dict)
 
 
 def _metastore_table_ids(metastore_id, session):
@@ -135,6 +137,7 @@ def save_schema_graph(metastore_id: int, metadata: SchemaGraphMetadata, session=
                 primary_key=primary_keys.get(table_id, []),
                 row_estimate=metadata.row_estimates.get(name),
                 size_bytes=metadata.size_bytes.get(name),
+                unreadable_columns=metadata.unreadable_columns.get(name, []),
             )
         )
 
@@ -221,12 +224,23 @@ def get_schema_graph(metastore_id: int, session=None):
                 "primary_key": info.primary_key if info else [],
                 "row_estimate": info.row_estimate if info else None,
                 "size_bytes": info.size_bytes if info else None,
+                "unreadable_columns": (info and info.unreadable_columns) or [],
                 "columns": columns.get(table_id, []),
             }
             for table_id, name, schema, info in tables
         ],
         "relationships": [r.to_dict() for r in relationships],
     }
+
+
+@with_session
+def get_unreadable_columns(table_id: int, session=None) -> List[str]:
+    row = (
+        session.query(DataTableGraphInfo.unreadable_columns)
+        .filter(DataTableGraphInfo.table_id == table_id)
+        .first()
+    )
+    return (row and row[0]) or []
 
 
 def resolve_table_name(name: str, ids: Dict[TableName, int]) -> Optional[int]:

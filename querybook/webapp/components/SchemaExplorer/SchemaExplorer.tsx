@@ -16,6 +16,7 @@ import {
     searchTables,
     SYSTEM_SCHEMAS,
 } from 'const/schemaGraph';
+import { useBrowserTitle } from 'hooks/useBrowserTitle';
 import { useEvent } from 'hooks/useEvent';
 import { useResource } from 'hooks/useResource';
 import { currentEnvironmentSelector } from 'redux/environment/selector';
@@ -45,6 +46,7 @@ export const SchemaExplorer: React.FC<IProps> = ({
     metastores,
     envName,
 }) => {
+    useBrowserTitle('Schema Explorer');
     const environment = useSelector(currentEnvironmentSelector);
     const engines = useSelector(queryEngineSelector);
     const engineId = engines.find((e) => e.metastore_id === metastore.id)?.id;

@@ -28,6 +28,7 @@ function table(
         primary_key: ['id'],
         row_estimate: null,
         size_bytes: null,
+        unreadable_columns: [],
         columns: columns.map((c) => ({ name: c, type: 'int' })),
     };
 }
@@ -254,6 +255,24 @@ describe('dictionary core', () => {
         ]);
         expect(card.columns).toHaveLength(8);
         expect(card.more).toBe(6);
+    });
+
+    test('a lane is at least as wide as its heading', () => {
+        const layout = layoutCore(
+            [
+                {
+                    area: 'Customer Support and Account Management',
+                    tableIds: [1],
+                    metricCount: 1,
+                },
+                { area: 'Jobs', tableIds: [2], metricCount: 1 },
+            ],
+            new Map([
+                [1, 400],
+                [2, 400],
+            ])
+        );
+        expect(layout.labels[1].x).toBeGreaterThan(38 * 15);
     });
 
     test('lanes sit side by side and a tall lane wraps into a new column', () => {

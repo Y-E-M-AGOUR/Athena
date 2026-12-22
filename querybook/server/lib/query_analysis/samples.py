@@ -5,6 +5,7 @@ from typing import Dict, Tuple, List, Union
 
 from app.db import with_session
 from logic.metastore import get_table_by_id
+from logic.schema_graph import get_unreadable_columns
 
 
 class QuerybookColumnType(Enum):
@@ -60,15 +61,24 @@ def make_samples_query(
             order_by, "ASC" if order_by_asc else "DESC"
         )
 
+    # `select *` fails if the login may not read one of the columns
+    unreadable = set(get_unreadable_columns(table_id, session=session))
+    readable = [c.name for c in table.columns if c.name not in unreadable]
+    columns_str = (
+        ",\n    ".join('"{}"'.format(name.replace('"', '""')) for name in readable)
+        if unreadable and readable
+        else "*"
+    )
+
     full_name = "{}.{}".format(table.data_schema.name, table.name)
     query = """
 SELECT
-    *
+    {}
 FROM {}
 {}
 {}
 LIMIT {}""".format(
-        full_name, query_filter_str, order_by_str, limit
+        columns_str, full_name, query_filter_str, order_by_str, limit
     )
 
     return query

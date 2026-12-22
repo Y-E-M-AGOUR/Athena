@@ -15,6 +15,8 @@ export interface IGraphTable {
     primary_key: string[];
     row_estimate: number | null;
     size_bytes: number | null;
+    // Columns the metastore's login may not select
+    unreadable_columns: string[];
     columns: IGraphColumn[];
 }
 
@@ -407,6 +409,9 @@ const LANE_GAP = 90;
 const LANE_CARD_GAP = 22;
 const LANE_COLUMN_GAP = 30;
 
+// Roughly one character of a lane's 30px heading
+const LANE_LABEL_CHAR_WIDTH = 18;
+
 /** Lanes side by side; a tall lane wraps into more columns. */
 export function layoutCore(
     lanes: ICoreLane[],
@@ -415,6 +420,7 @@ export function layoutCore(
     const layout: ILayout = { tables: [], families: [], labels: [] };
     let x = 0;
     for (const lane of lanes) {
+        const title = lane.area || 'No area';
         let column = 0;
         let y = LANE_LABEL_HEIGHT;
         for (const id of lane.tableIds) {
@@ -438,16 +444,18 @@ export function layoutCore(
         layout.labels.push({
             x,
             y: 0,
-            title: lane.area || 'No area',
+            title,
             count: lane.tableIds.length,
             sub: `${lane.metricCount} metric${
                 lane.metricCount === 1 ? '' : 's'
             }`,
         });
-        x +=
-            (column + 1) * FULL_CARD.width +
-            column * LANE_COLUMN_GAP +
-            LANE_GAP;
+        const cardsWidth =
+            (column + 1) * FULL_CARD.width + column * LANE_COLUMN_GAP;
+        // A long area name can be wider than its cards
+        const labelWidth =
+            `${title} ${lane.tableIds.length}`.length * LANE_LABEL_CHAR_WIDTH;
+        x += Math.max(cardsWidth, labelWidth) + LANE_GAP;
     }
     return layout;
 }

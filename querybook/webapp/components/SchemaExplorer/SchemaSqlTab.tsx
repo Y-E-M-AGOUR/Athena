@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import React from 'react';
 
 import { IGraphIndex, IGraphTable } from 'const/schemaGraph';
-import { buildSqlLibrary, SqlGroup } from 'const/schemaSql';
+import { buildSqlLibrary, readableColumns, SqlGroup } from 'const/schemaSql';
 import { Button } from 'ui/Button/Button';
 import { ThemedCodeHighlight } from 'ui/CodeHighlight/ThemedCodeHighlight';
 import { CopyButton } from 'ui/CopyButton/CopyButton';
@@ -90,7 +90,7 @@ export const SchemaSqlTab: React.FC<IProps> = ({ table, index, engineId }) => {
                         value={column}
                         onChange={(e) => setColumn(e.target.value)}
                     >
-                        {table.columns.map((c) => (
+                        {readableColumns(table).map((c) => (
                             <option key={c.name} value={c.name}>
                                 {c.name} · {c.type}
                             </option>

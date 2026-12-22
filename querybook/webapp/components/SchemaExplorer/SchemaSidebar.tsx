@@ -26,7 +26,7 @@ interface IProps {
     onQueryChange: (query: string) => void;
     hits: ISearchHit[];
     onPick: (tableId: number) => void;
-    // Table names metrics use that this metastore doesn't have
+    // Table names metrics use that Athena hasn't synced
     unmatched: string[];
 }
 
@@ -204,7 +204,7 @@ export const SchemaSidebar: React.FC<IProps> = ({
                         {unmatched.length === 1
                             ? 'a table'
                             : `${unmatched.length} tables`}{' '}
-                        this metastore doesn't have:{' '}
+                        Athena hasn't synced from this metastore:{' '}
                         <span className="mono">{unmatched.join(', ')}</span>
                     </p>
                 </section>

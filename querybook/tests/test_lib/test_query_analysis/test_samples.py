@@ -111,3 +111,14 @@ def test_exception(get_table_by_id_mock, db_engine, fake_table):
     # Invalid filter value
     with pytest.raises(AttributeError):
         make_samples_query(table_id=1234, limit=1001, where=[["id", "=", 5]])
+
+
+@mock.patch("lib.query_analysis.samples.get_unreadable_columns", return_value=["dt"])
+@mock.patch("lib.query_analysis.samples.get_table_by_id")
+def test_unreadable_columns_are_left_out(
+    get_table_by_id_mock, _unreadable_mock, db_engine, fake_table
+):
+    fake_table.information = None
+    get_table_by_id_mock.return_value = fake_table
+
+    assert 'SELECT\n    "id"\nFROM' in make_samples_query(table_id=1234, limit=1)
