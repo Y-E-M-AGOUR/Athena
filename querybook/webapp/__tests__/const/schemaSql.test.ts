@@ -247,6 +247,15 @@ describe('when the login may not read every column', () => {
         expect(items[0].sql('id')).toContain('select id, "Full Name"\n');
     });
 
+    test('a primary key it may not read is not sorted by or preselected', () => {
+        const { items, defaultColumn } = buildSqlLibrary(
+            { ...people, unreadable_columns: ['id'] },
+            index
+        );
+        expect(defaultColumn).toBe('Full Name');
+        expect(items.map((item) => item.key)).not.toContain('newest');
+    });
+
     test('a join lists its readable columns and keeps * for the rest', () => {
         const sql = buildJoinQuery(
             { from_table_id: 1, joins: [{ table_id: 2, relationship }] },

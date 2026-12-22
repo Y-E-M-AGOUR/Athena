@@ -189,8 +189,8 @@ function getQuerybookSidebarTourSteps() {
                     </p>
                     <hr />
                     <p>
-                        You can create API Access Tokens here. Try out the new
-                        themes here too!
+                        You can create API Access Tokens here. You can also pick
+                        a theme and change how charts look.
                     </p>
                 </>
             ),

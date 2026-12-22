@@ -2,14 +2,17 @@ import os
 
 import yaml
 
+from env import QuerybookSettings
 
-def get_design_themes(plugin_dir: str = None) -> list[str]:
+
+def get_design_themes(
+    plugin_dir: str = QuerybookSettings.QUERYBOOK_PLUGIN_PATH,
+) -> list[str]:
     """Theme ids from the design files in the plugin folder's design_systems/.
 
     acme.yaml with a light and a dark section gives acme-light and acme-dark.
     The webapp's design-systems-loader.js reads the same files for their colors.
     """
-    plugin_dir = plugin_dir or os.environ.get("QUERYBOOK_PLUGIN", "./plugins")
     design_dir = os.path.join(plugin_dir, "design_systems")
     if not os.path.isdir(design_dir):
         return []

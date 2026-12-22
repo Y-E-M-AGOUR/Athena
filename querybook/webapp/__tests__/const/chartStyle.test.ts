@@ -5,6 +5,7 @@ import {
     getChartStyle,
     getSeriesColorIndex,
 } from 'const/chartStyle';
+import { THEMES } from 'const/themes';
 
 const settings = {
     theme: 'pursuit-light',
@@ -42,6 +43,17 @@ test('dark themes use the dark colors, or light when there are none', () => {
     expect(getChartStyle({ ...dark, chart_palette: 'classic' }).palette).toBe(
         chartPalettes.classic.light
     );
+});
+
+test("match-theme uses a design's own colors, and a picked palette wins", () => {
+    const chartColors = [{ name: 'green', color: '#0b6e4f' }];
+    THEMES['acme-light'] = { ...THEMES['pursuit-light'], chartColors };
+    const acme = { ...settings, theme: 'acme-light' };
+    expect(getChartStyle(acme).palette).toBe(chartColors);
+    expect(getChartStyle({ ...acme, chart_palette: 'classic' }).palette).toBe(
+        chartPalettes.classic.light
+    );
+    delete THEMES['acme-light'];
 });
 
 test('getSeriesColorIndex', () => {

@@ -84,7 +84,10 @@ export function buildSqlLibrary(table: IGraphTable, index: IGraphIndex) {
     const tn = quoteTable(table);
     const q = quoteIdent;
     const columns = readableColumns(table);
-    const pk = table.primary_key;
+    // Sorting by a key the login may not read would fail too
+    const pk = table.primary_key.filter((name) =>
+        columns.some((c) => c.name === name)
+    );
     const isTime = (type: string) => /timestamp|date/i.test(type);
     const created =
         columns.find((c) =>
