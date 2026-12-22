@@ -92,7 +92,7 @@ def test_signed_out_page_goes_to_google_but_static_file_does_not(google_config):
     app = Flask(__name__)
     app.secret_key = "test"
 
-    with app.test_request_context("/static/favicon/querybook.svg"):
+    with app.test_request_context("/static/favicon/athena.svg"):
         with pytest.raises(Unauthorized):
             login(request)
 

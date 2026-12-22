@@ -8,6 +8,11 @@ Athena is Pursuit's data workbench, a fork of Pinterest's open-source Querybook 
 - **Private settings** go in `.athena.env` (gitignored, template in `.athena.env.example`), loaded by `docker-compose.override.yml`.
 - **Prefer plugins and config over editing upstream code** so `upstream` (pinterest/querybook) merges stay simple. Athena's sign-in is `plugins/auth_plugin/athena_google_auth.py`.
 - **List changes to upstream files** in the "Relationship to Querybook" section of `README.md` (Apache-2.0 requires noting modifications).
+- **Keep the product's own words current.** A change that adds, renames or removes something people see isn't done until these match it, in the same commit:
+  - UI tutorial: `querybook/webapp/components/UIGuide/`
+  - In-app help: `querybook/config/faqs.yaml`, `querybook/webapp/components/Info/` and `querybook/webapp/components/TemplateGuide/`
+  - READMEs: `README.md` and any README next to the feature, such as `plugins/design_systems/README.md`
+- **One voice everywhere.** Match the tone of `README.md`: plain, short sentences that say what a thing does for the reader. Call it Athena, and use the same name for a feature in the app, the help and the READMEs.
 - **Metrics dictionary** (`components/Dictionary/`, `logic/dictionary.py`) lives in Athena's own database and Athena is its only editor. Load an export once with `server/scripts/import_dictionary.py`; existing entries are skipped. The export holds real definitions and SQL, so keep it out of the repo.
 
 ## Tech Stack

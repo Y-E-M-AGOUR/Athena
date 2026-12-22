@@ -80,6 +80,22 @@ faqs:
           <p>
               You can add a schedule to a DataDoc by clicking on the 🕑 button on the bottom right. A scheduled DataDoc will run the query cells sequentially from the first query cell to the last query cell and would stop if any of the query cell failed to execute. You can configure the schedule to automatically export the query result with a given exporter.
           </p>
+    - q: 'How do I find out what a metric means?'
+      a: |
+          <p>
+              Click Metrics in the left sidebar and pick the metric. Its page shows the definition, the owner, the columns it uses and any caveats. The status tells you whether the metric is Draft, Confirmed or Blocked.
+          </p>
+          <p>
+              To see the numbers, click Open notebook and run its queries. To change a definition or a query, click Edit on the metric instead of editing the notebook. Saving updates the notebook and adds the change to the change log.
+          </p>
+    - q: 'How do I join tables when I do not know how they connect?'
+      a: |
+          <p>
+              Click Schema in the left sidebar to open the Schema Explorer. Click a table, then shift-click the others you need. Athena finds how they connect and writes the query, which you can open in Adhoc, put in a new DataDoc or copy.
+          </p>
+          <p>
+              Solid lines are links declared in the database. Dashed lines are guesses based on column names, so check them before you rely on the result.
+          </p>
     - q: 'I found a bug! How do I report it?'
       a: |
           <p>

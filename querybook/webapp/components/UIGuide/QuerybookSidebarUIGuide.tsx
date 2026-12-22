@@ -15,6 +15,9 @@ function getQuerybookSidebarTourSteps() {
     const hasEnvironmentTopbar = !!document.querySelector('.EnvironmentTopbar');
     const dataDocNavigatorExists =
         !!document.querySelector('.DataDocNavigator');
+    const schemaButtonSelector =
+        '.EntitySidebar .apps-list [aria-label="Schema Explorer"]';
+    const hasSchemaExplorer = !!document.querySelector(schemaButtonSelector);
 
     const querybookSidebarTourSteps: ReactourStep[] = [
         {
@@ -95,6 +98,39 @@ function getQuerybookSidebarTourSteps() {
         {
             selector: '.EntitySidebar .apps-list [aria-label="Tables"]',
             content: `This is the Tables Navigator. It will show you a list of all the tables in each metastore. You can use the search bar to quickly find the one you want and preview them.`,
+        },
+        hasSchemaExplorer && {
+            selector: schemaButtonSelector,
+            content: (
+                <>
+                    <p>
+                        This is the Schema Explorer, a map of your tables and
+                        how they link. Click a table to see its columns, sample
+                        rows, and ready-made queries.
+                    </p>
+                    <hr />
+                    <p>
+                        Need a join? Shift-click two or more tables and{' '}
+                        {getAppName()} writes the query for you.
+                    </p>
+                </>
+            ),
+        },
+        {
+            selector: '.EntitySidebar .apps-list [aria-label="Metrics"]',
+            content: (
+                <>
+                    <p>
+                        This is the metrics dictionary. Look up what a metric
+                        means, who owns it, and which columns it uses.
+                    </p>
+                    <hr />
+                    <p>
+                        Open a metric's notebook to run its queries. Every edit
+                        to a metric is kept in its change log.
+                    </p>
+                </>
+            ),
         },
         {
             selector: '.EntitySidebar .apps-list [aria-label="Snippets"]',
@@ -181,7 +217,7 @@ function getQuerybookSidebarTourSteps() {
                     <p>
                         That's it! Thanks for using {getAppName()}. Please send
                         your suggestions to improve the product on&nbsp;
-                        <Link to="https://github.com/pinterest/querybook">
+                        <Link to="https://github.com/Y-E-M-AGOUR/Athena/issues">
                             GitHub
                         </Link>
                         .

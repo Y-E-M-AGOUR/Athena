@@ -42,7 +42,8 @@ export const QuerybookLogo: React.FC<{
             withBrandMark && (
                 <img
                     className="querybook-brandmark"
-                    src={'/static/favicon/querybook.svg'}
+                    src={'/static/favicon/athena.svg'}
+                    style={{ marginRight: '0.4em' }}
                 />
             )
         )}

@@ -13,6 +13,6 @@ export function pushNotification(title: string, body: string) {
     requestNotificationPermission();
     new Notification(title, {
         body,
-        icon: '/static/favicon/querybook.svg',
+        icon: '/static/favicon/athena.svg',
     });
 }
