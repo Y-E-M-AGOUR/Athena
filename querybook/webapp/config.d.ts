@@ -75,6 +75,12 @@ declare module 'config/query_error.yaml' {
     export default data;
 }
 
+declare module 'config/chart_palettes.yaml' {
+    type Colors = Array<{ name: string; color: string }>;
+    const data: Record<string, { light: Colors; dark?: Colors }>;
+    export default data;
+}
+
 declare module 'config/color_palette.yaml' {
     const data: Array<{
         name: string;

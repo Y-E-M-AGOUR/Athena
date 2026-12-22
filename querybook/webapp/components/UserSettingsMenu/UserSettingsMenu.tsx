@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { UserSettingsTab } from 'components/EnvironmentAppRouter/modalRoute/UserSettingsMenuRoute';
-import userSettingConfig from 'config/user_setting.yaml';
+import { userSettingsConfig } from 'const/userSettings';
 import {
     getTableSamplingRateOptions,
     isAIFeatureEnabled,
@@ -40,7 +40,7 @@ export const UserSettingsMenu: React.FC<{ tab: UserSettingsTab }> = ({
 
     const settingsToShow = useMemo(
         () =>
-            Object.entries(userSettingConfig).filter(([key, value]) => {
+            Object.entries(userSettingsConfig).filter(([key, value]) => {
                 if (key === 'sql_complete') {
                     return (
                         isAIFeatureEnabled('sql_complete') && value.tab === tab
@@ -53,7 +53,7 @@ export const UserSettingsMenu: React.FC<{ tab: UserSettingsTab }> = ({
 
     const getRawKey = React.useCallback(
         (key: string) => {
-            if (userSettingConfig[key].per_env) {
+            if (userSettingsConfig[key].per_env) {
                 return `${key}|${currentEnvId}`;
             }
             return key;
@@ -85,7 +85,7 @@ export const UserSettingsMenu: React.FC<{ tab: UserSettingsTab }> = ({
                 const options = getTableSamplingRateOptions();
                 return makeSelectOptions(options);
             }
-            return makeSelectOptions(userSettingConfig[key].options);
+            return makeSelectOptions(userSettingsConfig[key].options);
         },
         [queryEngines]
     );
@@ -104,7 +104,7 @@ export const UserSettingsMenu: React.FC<{ tab: UserSettingsTab }> = ({
     );
 
     const getValueByKey = (key: string) => {
-        let defaultValue = userSettingConfig[key].default;
+        let defaultValue = userSettingsConfig[key].default;
 
         if (key === 'table_sample_rate') {
             defaultValue = TABLE_SAMPLING_CONFIG.default_sample_rate.toString();
@@ -128,7 +128,7 @@ export const UserSettingsMenu: React.FC<{ tab: UserSettingsTab }> = ({
                     {getOptionsByKey(key)}
                 </Select>
                 <div className="UserSettingsMenu-desc">
-                    {userSettingConfig[key].helper}
+                    {userSettingsConfig[key].helper}
                 </div>
             </>
         );

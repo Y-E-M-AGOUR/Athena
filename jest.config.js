@@ -18,6 +18,7 @@ const config = {
         __VERSION__: '1.0.0',
         __APPNAME__: 'Querybook',
         __ENVIRONMENT__: 'production',
+        __DESIGN_SYSTEMS__: [],
     },
     transformIgnorePatterns: [],
     transform: {

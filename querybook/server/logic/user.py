@@ -5,12 +5,14 @@ from const.elasticsearch import ElasticsearchItem
 from const.user import UserGroup
 from const.user_roles import UserRoleType
 from lib.config import get_config_value
+from lib.design_systems import get_design_themes
 from lib.logger import get_logger
 from models.user import User, UserRole, UserSetting, UserGroupMember
 from tasks.sync_elasticsearch import sync_elasticsearch
 
 LOG = get_logger(__file__)
 user_settings_config = get_config_value("user_setting")
+user_settings_config["theme"]["options"] += get_design_themes()
 
 """
     ----------------------------------------------------------------------------------------------------------

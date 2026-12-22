@@ -77,5 +77,8 @@ declare global {
     // Injected via Webpack
     const __VERSION__: string;
     const __APPNAME__: string;
+    const __DESIGN_SYSTEMS__: Array<
+        import('const/designSystems').IDesignSystem
+    >;
     const __ENVIRONMENT__: string;
 }

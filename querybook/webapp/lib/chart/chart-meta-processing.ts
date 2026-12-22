@@ -6,6 +6,7 @@ import {
     TimeScaleOptions,
 } from 'chart.js';
 
+import { IChartStyle } from 'const/chartStyle';
 import { IDataChartCellMeta } from 'const/datadoc';
 import {
     ChartDataAggType,
@@ -157,6 +158,7 @@ export function mapMetaToFormVals(
 export function mapMetaToChartOptions(
     meta: IDataChartCellMeta,
     theme: string,
+    style: IChartStyle,
     xAxesScaleType: ChartScaleType,
     yAxesScaleType: ChartScaleType
 ): ChartOptions {
@@ -176,9 +178,11 @@ export function mapMetaToChartOptions(
                 display: !!meta.title.length,
                 text: meta.title,
                 font: {
-                    family: 'Poppins',
-                    weight: 'bold',
-                    size: 16,
+                    family: getComputedStyle(document.body).getPropertyValue(
+                        '--font-accent'
+                    ),
+                    weight: '600',
+                    size: style.textSize + 4,
                 },
             },
             tooltip: {
@@ -295,6 +299,8 @@ export function mapMetaToChartOptions(
             xAxesScaleType,
             meta.chart.x_axis,
             theme,
+            false,
+            style,
             meta.chart.y_axis.stack,
             true
         );
@@ -302,6 +308,8 @@ export function mapMetaToChartOptions(
             yAxesScaleType,
             meta.chart.y_axis,
             theme,
+            true,
+            style,
             meta.chart.y_axis.stack
         );
 
@@ -327,6 +335,8 @@ function computeScaleOptions(
     scaleType: ChartScaleType,
     axisMeta: IChartAxisMeta,
     theme: string,
+    isValueAxis: boolean,
+    { gridlines }: IChartStyle,
     stack: boolean,
     isXAxis = false
 ): ScaleOptions {
@@ -334,8 +344,10 @@ function computeScaleOptions(
     // I think it is a chart js issue
     const axis: ScaleOptions = {
         grid: {
-            display: true,
-            color: rgb([...getThemeConfig(theme).chartText, 0.25]),
+            display:
+                gridlines === 'both' ||
+                (gridlines === 'value-axis' && isValueAxis),
+            color: rgb([...getThemeConfig(theme).chartText, 0.15]),
         },
         title: {
             display: !!axisMeta.label.length,

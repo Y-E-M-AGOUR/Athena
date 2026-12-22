@@ -8,6 +8,7 @@ import { useSelector } from 'react-redux';
 import { IDataChartCellMeta } from 'const/datadoc';
 import { ChartScaleType, chartTypeToAllowedAxisType } from 'const/dataDocChart';
 import { getThemeConfig } from 'const/themes';
+import { useChartStyle } from 'hooks/redux/useChartStyle';
 import { processChartJSData } from 'lib/chart/chart-data-processing';
 import { mapMetaToChartOptions } from 'lib/chart/chart-meta-processing';
 import {
@@ -107,25 +108,29 @@ export const DataDocChart = React.memo<IDataDocChartProps>(
             (state: IStoreState) => state.user.computedSettings.theme
         );
 
-        React.useEffect(() => {
+        const chartStyle = useChartStyle();
+
+        // A layout effect, so the defaults are set before the chart is drawn
+        React.useLayoutEffect(() => {
             Chart.defaults.color = `rgb(${getThemeConfig(theme).chartText})`;
             Chart.defaults.font = {
                 family: getComputedStyle(document.body).getPropertyValue(
                     '--font-sans-serif'
                 ),
-                size: 14,
+                size: chartStyle.textSize,
                 style: 'normal',
                 weight: undefined,
                 lineHeight: 1.2,
             };
             Chart.defaults.plugins.filler.propagate = true;
-        }, [theme]);
+        }, [theme, chartStyle.textSize]);
 
         const [xAxesScaleType, yAxesScaleType] = useChartScale(meta, data);
         const chartData = processChartJSData(
             data,
             meta,
             theme,
+            chartStyle.palette,
             xAxesScaleType,
             yAxesScaleType
         );
@@ -134,12 +139,20 @@ export const DataDocChart = React.memo<IDataDocChartProps>(
                 ...mapMetaToChartOptions(
                     meta,
                     theme,
+                    chartStyle,
                     xAxesScaleType,
                     yAxesScaleType
                 ),
                 ...chartJSOptions,
             }),
-            [meta, theme, xAxesScaleType, yAxesScaleType, chartJSOptions]
+            [
+                meta,
+                theme,
+                chartStyle,
+                xAxesScaleType,
+                yAxesScaleType,
+                chartJSOptions,
+            ]
         );
 
         const chartProps = {

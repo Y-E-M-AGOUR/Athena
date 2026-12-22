@@ -4,8 +4,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { TokenCreation } from 'components/Token/TokenCreation';
 import { UserBadge } from 'components/UserBadge/UserBadge';
 import { ComponentType, ElementType } from 'const/analytics';
+import { getOppositeTheme, getThemeConfig } from 'const/themes';
 import { TooltipDirection } from 'const/tooltip';
-import { hasNewFeatures } from 'const/whatsNew';
 import { trackClick } from 'lib/analytics';
 import { navigateWithinEnv } from 'lib/utils/query-string';
 import { Dispatch, IStoreState } from 'redux/store/types';
@@ -17,11 +17,6 @@ import { Menu, MenuDivider, MenuInfoItem, MenuItem } from 'ui/Menu/Menu';
 import { Modal } from 'ui/Modal/Modal';
 import { Popover, PopoverLayout } from 'ui/Popover/Popover';
 import { ToggleSwitch } from 'ui/ToggleSwitch/ToggleSwitch';
-import {
-    isShowingWhatsNew,
-    setShowWhatsNew,
-    WhatsNew,
-} from 'ui/WhatsNew/WhatsNew';
 
 import './UserMenu.scss';
 
@@ -66,39 +61,19 @@ export const UserMenu: React.FC<IUserMenuProps> = ({
         []
     );
     const setTheme = useCallback(
-        (newTheme: 'pursuit-dark' | 'pursuit-light') =>
+        (newTheme: string) =>
             dispatch(UserActions.setUserSettings('theme', newTheme)),
         []
     );
 
-    const [showWhatsNew, setShowWhatsNewState] = useState(isShowingWhatsNew);
-    const toggleWhatsNew = useCallback((show: boolean) => {
-        setShowWhatsNew(show);
-        setShowWhatsNewState(show);
-    }, []);
-
     const getUserDropdownDOM = () => {
-        const showThemeToggle =
-            theme === 'pursuit-dark' || theme === 'pursuit-light';
-        const themeToggle = showThemeToggle ? (
-            <WhatsNew feature="pursuit-themes">
-                <MenuInfoItem className="horizontal-space-between">
-                    <span className="mr12">Dark Theme</span>
-                    <ToggleSwitch
-                        checked={theme === 'pursuit-dark'}
-                        onChange={(val) =>
-                            setTheme(val ? 'pursuit-dark' : 'pursuit-light')
-                        }
-                    />
-                </MenuInfoItem>
-            </WhatsNew>
-        ) : null;
-        const whatsNewToggle = hasNewFeatures() ? (
+        const oppositeTheme = getOppositeTheme(theme);
+        const themeToggle = oppositeTheme ? (
             <MenuInfoItem className="horizontal-space-between">
-                <span className="mr12">Show what's new</span>
+                <span className="mr12">Dark Theme</span>
                 <ToggleSwitch
-                    checked={showWhatsNew}
-                    onChange={toggleWhatsNew}
+                    checked={getThemeConfig(theme).dark}
+                    onChange={() => setTheme(oppositeTheme)}
                 />
             </MenuInfoItem>
         ) : null;
@@ -109,7 +84,6 @@ export const UserMenu: React.FC<IUserMenuProps> = ({
                 </MenuInfoItem>
                 <MenuDivider />
                 {themeToggle}
-                {whatsNewToggle}
                 <MenuItem onClick={goToUserSettingsMenu}>Settings</MenuItem>
                 <MenuDivider />
                 <MenuItem onClick={toggleShowTokenModal}>

@@ -9,7 +9,7 @@ import { QueryExecutionPicker } from 'components/ExecutionPicker/QueryExecutionP
 import { StatementExecutionPicker } from 'components/ExecutionPicker/StatementExecutionPicker';
 import { StatementResultTable } from 'components/StatementResultTable/StatementResultTable';
 import { ComponentType, ElementType } from 'const/analytics';
-import { ColorPalette } from 'const/chartColors';
+import { getSeriesColorIndex } from 'const/chartStyle';
 import { IDataChartCellMeta } from 'const/datadoc';
 import {
     aggTypes,
@@ -30,6 +30,7 @@ import {
 } from 'const/dataDocChart';
 import { StatementExecutionResultSizes } from 'const/queryResultLimit';
 import { useChartSource } from 'hooks/chart/useChartSource';
+import { useChartStyle } from 'hooks/redux/useChartStyle';
 import { trackClick } from 'lib/analytics';
 import { transformData } from 'lib/chart/chart-data-transformation';
 import { mapMetaToFormVals } from 'lib/chart/chart-meta-processing';
@@ -82,6 +83,7 @@ const DataDocChartComposerComponent: React.FunctionComponent<
     setFieldTouched,
     isEditable,
 }) => {
+    const { palette } = useChartStyle();
     const [formTab, setFormTab] = React.useState<'data' | 'chart' | 'visuals'>(
         'data'
     );
@@ -272,13 +274,24 @@ const DataDocChartComposerComponent: React.FunctionComponent<
             const options = optionIdxs.map((i) => ({
                 value: i,
                 label: valsArray[i],
-                color: ColorPalette[
-                    values.coloredSeries[i] ?? i % ColorPalette.length
+                color: palette[
+                    getSeriesColorIndex(
+                        i,
+                        values.xIndex,
+                        values.coloredSeries[i],
+                        palette.length
+                    )
                 ].color,
             }));
             return options;
         },
-        [chartData, values.xIndex, values.hiddenSeries, values.coloredSeries]
+        [
+            chartData,
+            palette,
+            values.xIndex,
+            values.hiddenSeries,
+            values.coloredSeries,
+        ]
     );
 
     const getAxesScaleType = React.useCallback(
@@ -295,7 +308,7 @@ const DataDocChartComposerComponent: React.FunctionComponent<
         [chartData]
     );
 
-    const seriesColorOptions = ColorPalette.map((color, idx) => ({
+    const seriesColorOptions = palette.map((color, idx) => ({
         value: idx,
         label: color.name,
         color: color.color,
@@ -767,10 +780,12 @@ const DataDocChartComposerComponent: React.FunctionComponent<
               if (seriesIdx === 0 || values.hiddenSeries.includes(seriesIdx)) {
                   return null;
               }
-              const colorIdx =
-                  seriesIdx in values.coloredSeries
-                      ? values.coloredSeries[seriesIdx]
-                      : seriesIdx % ColorPalette.length;
+              const colorIdx = getSeriesColorIndex(
+                  seriesIdx,
+                  values.xIndex,
+                  values.coloredSeries[seriesIdx],
+                  palette.length
+              );
               return (
                   <FormField
                       stacked

@@ -1,0 +1,53 @@
+# Chart color palettes. Each id here must also be an option of `chart_palette`
+# in user_setting.yaml. Colors are given to a chart's series in this order.
+# The default option, match-theme, uses the theme's own colors, or `pursuit`.
+# `dark` is the same hues stepped for dark themes; without it, `light` is used.
+pursuit:
+    light:
+        - { name: purple, color: '#4242ea' }
+        - { name: orange, color: '#ec8d3e' }
+        - { name: blue, color: '#0091b3' }
+        - { name: pink, color: '#e64680' }
+        - { name: green, color: '#81a011' }
+        - { name: crimson, color: '#cf004b' }
+        - { name: yellow, color: '#dba100' }
+        - { name: violet, color: '#8f45d6' }
+    dark:
+        - { name: purple, color: '#7f7ff5' }
+        - { name: orange, color: '#d97a2b' }
+        - { name: blue, color: '#0f9cc0' }
+        - { name: pink, color: '#e8558c' }
+        - { name: green, color: '#81a011' }
+        - { name: crimson, color: '#d63a5a' }
+        - { name: yellow, color: '#c08f10' }
+        - { name: violet, color: '#a865ea' }
+
+# Okabe-Ito, the standard palette for color vision deficiency
+colorblind-safe:
+    light:
+        - { name: blue, color: '#0072b2' }
+        - { name: orange, color: '#e69f00' }
+        - { name: green, color: '#009e73' }
+        - { name: vermilion, color: '#d55e00' }
+        - { name: sky blue, color: '#56b4e9' }
+        - { name: reddish purple, color: '#cc79a7' }
+
+# Querybook's original chart colors
+classic:
+    light:
+        - { name: blue, color: '#35b5bb' }
+        - { name: pink, color: '#ff3975' }
+        - { name: grey, color: '#bfbfbf' }
+        - { name: gold, color: '#ffca00' }
+        - { name: picton blue, color: '#529dce' }
+        - { name: orange, color: '#ff9f42' }
+        - { name: creamy forest green, color: '#6ba097' }
+        - { name: chartreuse, color: '#aee800' }
+        - { name: baby pink, color: '#ff91c8' }
+        - { name: icy blue, color: '#85d0ce' }
+        - { name: fuscia, color: '#eb37ce' }
+        - { name: light purple, color: '#c792ea' }
+        - { name: salmon, color: '#ec7f77' }
+        - { name: olive, color: '#989801' }
+        - { name: beige, color: '#ecd1af' }
+        - { name: choco, color: '#b7652b' }

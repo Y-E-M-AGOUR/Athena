@@ -103,3 +103,31 @@ sql_complete:
         - enabled
         - disabled
     helper: (Experimental) Enable it to receive inline AI-generated SQL completions as you type within the editor.
+
+chart_palette:
+    default: match-theme
+    tab: charts
+    options:
+        - match-theme
+        - pursuit
+        - colorblind-safe
+        - classic
+    helper: Colors for charts in DataDocs. Match-theme follows the theme you picked.
+
+chart_gridlines:
+    default: value-axis
+    tab: charts
+    options:
+        - value-axis
+        - both
+        - none
+    helper: Gridlines for the measured values only, for both axes, or none.
+
+chart_text_size:
+    default: medium
+    tab: charts
+    options:
+        - small
+        - medium
+        - large
+    helper: Text size for chart labels, legends and values.

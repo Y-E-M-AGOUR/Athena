@@ -9,7 +9,7 @@ import { navigateWithinEnv } from 'lib/utils/query-string';
 import { Modal } from 'ui/Modal/Modal';
 import { Tabs } from 'ui/Tabs/Tabs';
 
-export type UserSettingsTab = 'general' | 'editor';
+export type UserSettingsTab = 'general' | 'editor' | 'charts';
 
 const UserSettingsMenuRoute: React.FunctionComponent<RouteComponentProps> = ({
     location,
@@ -31,6 +31,7 @@ const UserSettingsMenuRoute: React.FunctionComponent<RouteComponentProps> = ({
                     items={[
                         { key: 'general', name: 'General' },
                         { key: 'editor', name: 'Editor' },
+                        { key: 'charts', name: 'Charts' },
                     ]}
                     selectedTabKey={tab}
                     onSelect={(newTab: UserSettingsTab) => setTab(newTab)}

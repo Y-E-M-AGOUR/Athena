@@ -28,13 +28,23 @@ const StyledQuerybookLogo = styled.span`
 export const QuerybookLogo: React.FC<{
     size?: number;
     withBrandMark?: boolean;
-}> = ({ size = 2, withBrandMark }) => (
+    // Shown instead of the brand mark, see useDesignLogo
+    designLogo?: string;
+}> = ({ size = 2, withBrandMark, designLogo }) => (
     <StyledQuerybookLogo size={size}>
-        {withBrandMark && (
+        {designLogo ? (
             <img
-                className="querybook-brandmark"
-                src={'/static/favicon/querybook.svg'}
+                src={designLogo}
+                alt=""
+                style={{ height: `${size * 1.3}rem`, marginRight: '0.4em' }}
             />
+        ) : (
+            withBrandMark && (
+                <img
+                    className="querybook-brandmark"
+                    src={'/static/favicon/querybook.svg'}
+                />
+            )
         )}
         <span className="querybook-wordmark">{getAppName()}</span>
     </StyledQuerybookLogo>

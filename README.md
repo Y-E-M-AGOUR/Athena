@@ -18,8 +18,9 @@ Early and running locally. Today Athena has:
 
 -   Google sign-in restricted to one Google Workspace domain ([`plugins/auth_plugin/athena_google_auth.py`](plugins/auth_plugin/athena_google_auth.py))
 -   A read-only connection to Pursuit's Postgres database (configured in the admin UI, never in the repo)
+-   A Schema Explorer: a map of tables and how they link, with ready-made queries and joins
 
-Planned: a schema explorer with relationship inference (an ERD) and a workflow for sharing and certifying queries.
+Planned: a workflow for sharing and certifying queries.
 
 ## Running it locally
 
@@ -67,15 +68,19 @@ Querybook's architecture, configuration and plugin system apply unchanged. Its d
 
 Changes from upstream Querybook:
 
--   **Added:** `plugins/auth_plugin/athena_google_auth.py` and its tests, `docker-compose.override.yml`, `.athena.env.example`, the theme list in `querybook/webapp/const/themes.ts` and its tests, the "what's new" markers (`querybook/webapp/const/whatsNew.ts`, `querybook/webapp/ui/WhatsNew/`) and their tests, the metrics dictionary (`querybook/server/models/dictionary.py`, `logic/dictionary.py`, `datasources/dictionary.py`, `scripts/import_dictionary.py`, its migration in `querybook/migrations/versions/`, `querybook/webapp/components/Dictionary/`, `const/dictionary.ts`, `resource/dictionary.ts`) and its tests, the Schema Explorer (`querybook/server/models/schema_graph.py`, `logic/schema_graph.py`, its migration in `querybook/migrations/versions/`, the `AthenaSqlAlchemyMetastoreLoader` in `plugins/metastore_plugin/`, its API in `plugins/api_plugin/schema_graph.py` and refresh task in `plugins/tasks_plugin/schema_graph.py`, and its page in `querybook/webapp/components/SchemaExplorer/` with `const/schemaGraph.ts`, `const/schemaSql.ts` and `resource/schemaGraph.ts`) and its tests
+-   **Added:** `plugins/auth_plugin/athena_google_auth.py` and its tests, `docker-compose.override.yml`, `.athena.env.example`, the theme list in `querybook/webapp/const/themes.ts` and its tests, the chart palettes and settings (`querybook/config/chart_palettes.yaml`, `querybook/webapp/const/chartStyle.ts`, `hooks/redux/useChartStyle.ts`) and their tests, design systems from a file (`plugins/design_systems/`, `querybook/webapp/design-systems-loader.js`, `const/designSystems.ts`, `const/userSettings.ts`, `hooks/redux/useDesignLogo.ts`, `querybook/server/lib/design_systems.py`) and their tests, the metrics dictionary (`querybook/server/models/dictionary.py`, `logic/dictionary.py`, `datasources/dictionary.py`, `scripts/import_dictionary.py`, its migration in `querybook/migrations/versions/`, `querybook/webapp/components/Dictionary/`, `const/dictionary.ts`, `resource/dictionary.ts`) and its tests, the Schema Explorer (`querybook/server/models/schema_graph.py`, `logic/schema_graph.py`, its migration in `querybook/migrations/versions/`, the `AthenaSqlAlchemyMetastoreLoader` in `plugins/metastore_plugin/`, its API in `plugins/api_plugin/schema_graph.py` and refresh task in `plugins/tasks_plugin/schema_graph.py`, and its page in `querybook/webapp/components/SchemaExplorer/` with `const/schemaGraph.ts`, `const/schemaSql.ts` and `resource/schemaGraph.ts`) and its tests
 -   **Modified:**
     -   Docs and repo settings: `README.md`, `AGENTS.md`, `.gitignore`, `jest.config.js`
     -   Name: user-facing "Querybook" text now says "Athena" (`webpack.config.js`, components, `querybook/config/*.yaml`, notifier and exporter messages)
     -   Look: the Pursuit Light, Pursuit Dark, Paper, Graphite and High Contrast themes replace Querybook's default, dark and lush (`stylesheets/_variables.scss`, `config/user_setting.yaml`), with the code editor, charts and user menu following the selected theme. Icons use a lighter 1.75 stroke, and the left sidebar is restyled
+    -   Design systems: themes, fonts and logos from `plugins/design_systems/` are loaded at build time, checked by the settings API, and used by the logo and user menu (`webpack.config.js`, `index.tsx`, `types.d.ts`, `ui/QuerybookLogo/`, `components/UnauthPage/UnauthPage.tsx`, `components/AdminAppSidebar/AdminAppEntitySidebar.tsx`, `components/UserMenu/`, `components/UserSettingsMenu/`, `querybook/server/logic/user.py`)
     -   Settings: a saved setting value that is no longer an option falls back to the default (`redux/user/reducer.ts`)
-    -   What's new: the user menu has a "Show what's new" switch that outlines recently added features, saved per browser (`components/UserMenu/UserMenu.tsx`, `components/App/App.tsx`)
+    -   Charts: colors, gridlines and text size follow the Charts tab of the user settings, bars are solid, and the first series gets the first color (`lib/chart/`, `components/DataDocChartCell/`, `components/EnvironmentAppRouter/modalRoute/UserSettingsMenuRoute.tsx`, `config/user_setting.yaml`)
+    -   Row samples: columns the metastore's login may not read are left out (`querybook/server/lib/query_analysis/samples.py`)
     -   Schema Explorer: a Schema button in the left sidebar and its route (`components/EnvironmentAppSidebar/EntitySidebar.tsx`, `components/EnvironmentAppRouter/EnvironmentModalSwitchRouter.tsx`), the plugin lists in `plugins/metastore_plugin/__init__.py`, `plugins/api_plugin/__init__.py` and `plugins/tasks_plugin/__init__.py`, and the new models registered in `querybook/server/models/__init__.py`
     -   Metrics dictionary: a Metrics button in the left sidebar, its routes, and a banner on notebooks made from a metric (`components/EnvironmentAppSidebar/`, `components/EnvironmentAppRouter/EnvironmentModalSwitchRouter.tsx`, `components/DataDoc/DataDoc.tsx`), with the new models and API registered in `querybook/server/models/__init__.py` and `querybook/server/datasources/__init__.py`
+
+To give Athena your own organization's colors, fonts, logo and chart palette, add one file to [`plugins/design_systems/`](plugins/design_systems/README.md).
 
 The Pursuit Design System fonts (Proxima Nova, Galano Grotesque) are licensed and not in this repo. To use them, put `ProximaNova-Regular.woff2`, `ProximaNova-Bold.woff` and `GalanoGrotesque-SemiBold.woff` in `querybook/static/fonts/pursuit/` (gitignored). Without them Athena uses the system font.
 

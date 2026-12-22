@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { AdminEntity, adminEntityToTitle } from 'components/AppAdmin/types';
+import { useDesignLogo } from 'hooks/redux/useDesignLogo';
 import history from 'lib/router-history';
 import { getAppName } from 'lib/utils/global';
 import { IconButton } from 'ui/Button/IconButton';
@@ -17,6 +18,7 @@ interface IAdminAppEntitySidebarProps {
 export const AdminAppEntitySidebar: React.FunctionComponent<
     IAdminAppEntitySidebarProps
 > = ({ selectedEntity, onSelectEntity }) => {
+    const designLogo = useDesignLogo();
     const makeSidebarItem = (key: AdminEntity, icon: AllLucideIconNames) => (
         <div
             className={`AdminAppEntitySidebar-item flex-row ${
@@ -38,7 +40,11 @@ export const AdminAppEntitySidebar: React.FunctionComponent<
                     className="AdminAppEntitySidebar-top mv16"
                     onClick={() => history.push('/admin/')}
                 >
-                    <QuerybookLogo size={1.3} withBrandMark />
+                    <QuerybookLogo
+                        size={1.3}
+                        withBrandMark
+                        designLogo={designLogo}
+                    />
                     <div>ADMIN APP</div>
                 </div>
                 <div className="mb16">

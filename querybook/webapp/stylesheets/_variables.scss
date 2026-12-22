@@ -248,6 +248,12 @@ body {
     --extra-bold-font: 800;
 }
 
+// Dark themes from plugins/design_systems/; their other colors are added by
+// const/designSystems.ts.
+body.dark-design {
+    @include dark-theme-base;
+}
+
 // Pursuit Dark: Bedrock's Carbon frame, with Pursuit purple lifted for 4.5:1.
 body.pursuit-dark-theme {
     @include dark-theme-base;

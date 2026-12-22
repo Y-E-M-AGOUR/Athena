@@ -7,6 +7,7 @@ const { PyodidePlugin } = require("@pyodide/webpack-plugin");
 const path = require('path');
 const webpack = require('webpack');
 const fs = require('fs');
+const { loadDesignSystems } = require('./querybook/webapp/design-systems-loader');
 const BUILD_DIR = 'dist/webapp';
 const OUTPUT_PATH = path.resolve(__dirname, BUILD_DIR);
 
@@ -247,7 +248,10 @@ module.exports = (env, options) => {
             new webpack.DefinePlugin({
                 __VERSION__: JSON.stringify(require('./package.json').version),
                 __APPNAME__: JSON.stringify(appName),
-                __ENVIRONMENT__: JSON.stringify(mode)
+                __ENVIRONMENT__: JSON.stringify(mode),
+                __DESIGN_SYSTEMS__: JSON.stringify(
+                    loadDesignSystems(process.env.QUERYBOOK_PLUGIN || './plugins')
+                ),
             }),
             new webpack.IgnorePlugin({
                 resourceRegExp: /^\.\/locale$/,

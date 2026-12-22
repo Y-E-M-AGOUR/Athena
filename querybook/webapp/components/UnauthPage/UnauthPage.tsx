@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 
+import { useDesignLogo } from 'hooks/redux/useDesignLogo';
 import { Box } from 'ui/Box/Box';
 import { Center } from 'ui/Center/Center';
 import { Link } from 'ui/Link/Link';
@@ -30,6 +31,7 @@ const UNAUTH_TABS = ['Login', 'Signup'];
 
 export const UnauthPage = React.memo<IUnauthPageProps>(
     ({ onSuccessLogin, showSignUp }) => {
+        const designLogo = useDesignLogo();
         const [tabKey, setTabKey] = useState(UNAUTH_TABS[0]);
         const form =
             tabKey === 'Login' || !showSignUp ? (
@@ -71,7 +73,7 @@ export const UnauthPage = React.memo<IUnauthPageProps>(
             <Center>
                 <StyledUnauthPage>
                     <div className="center-align mb8">
-                        <QuerybookLogo />
+                        <QuerybookLogo designLogo={designLogo} />
                     </div>
                     {querybookWarningMessage}
                     <Box>

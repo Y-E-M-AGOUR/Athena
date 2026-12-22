@@ -1,7 +1,7 @@
 import { produce } from 'immer';
 
-import userSettingsConfig from 'config/user_setting.yaml';
 import { getThemeClassName } from 'const/themes';
+import { userSettingsConfig } from 'const/userSettings';
 import localStore from 'lib/local-store';
 import { USER_SETTINGS_KEY } from 'lib/local-store/const';
 import { EnvironmentAction } from 'redux/environment/types';

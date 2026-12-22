@@ -1,10 +1,15 @@
 import {
+    BarControllerDatasetOptions,
     ChartData,
     ChartDataset,
     FillerControllerDatasetOptions,
 } from 'chart.js';
 
-import { ColorPalette } from 'const/chartColors';
+import {
+    getSeriesColorIndex,
+    IChartColor,
+    translucent,
+} from 'const/chartStyle';
 import { IDataChartCellMeta } from 'const/datadoc';
 import { ChartScaleType } from 'const/dataDocChart';
 import { getThemeConfig } from 'const/themes';
@@ -30,6 +35,7 @@ export function processChartJSData(
     data: any[][],
     meta: IDataChartCellMeta,
     theme: string,
+    palette: IChartColor[],
     xAxesScaleType: ChartScaleType,
     yAxesScaleType: ChartScaleType
 ): ChartData {
@@ -105,26 +111,34 @@ export function processChartJSData(
             }
 
             // Assign colors -----------------------------------------------
-            const colorIdx = coloredSeries[idx] ?? idx;
+            const { color } =
+                palette[
+                    getSeriesColorIndex(
+                        idx,
+                        xAxisIdx,
+                        coloredSeries[idx],
+                        palette.length
+                    )
+                ];
             if (chartMeta.type === 'pie' || chartMeta.type === 'doughnut') {
                 // TODO: add custom color support in future?
                 dataset.backgroundColor = dataRows.map(
                     (_, rowColorIdx) =>
-                        ColorPalette[rowColorIdx % ColorPalette.length].color
+                        palette[rowColorIdx % palette.length].color
                 );
             } else {
-                dataset.borderColor =
-                    ColorPalette[colorIdx % ColorPalette.length].color;
-                dataset.backgroundColor = [
-                    'area',
-                    'bar',
-                    'histogram',
-                    'bubble',
-                    'scatter',
-                ].includes(chartMeta.type)
-                    ? ColorPalette[colorIdx % ColorPalette.length].fillColor
-                    : (dataset.backgroundColor =
-                          getThemeConfig(theme).chartFill);
+                const isBar =
+                    chartMeta.type === 'bar' || chartMeta.type === 'histogram';
+                dataset.borderColor = color;
+                dataset.backgroundColor = isBar
+                    ? color
+                    : ['area', 'bubble', 'scatter'].includes(chartMeta.type)
+                    ? translucent(color)
+                    : getThemeConfig(theme).chartFill;
+                if (isBar) {
+                    dataset.borderWidth = 0;
+                    (dataset as BarControllerDatasetOptions).borderRadius = 4;
+                }
                 if (
                     chartMeta.type === 'bubble' ||
                     chartMeta.type === 'scatter'
