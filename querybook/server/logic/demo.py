@@ -55,6 +55,8 @@ def set_up_demo(uid: int, session=None):
             "executor": "sqlalchemy",
             "executor_params": {
                 "connection_string": local_db_conn,
+                "write_connection_string": local_db_conn,
+                "dictionary_location": "dictionary_",
             },
             "environment_id": environment.id,
             "metastore_id": metastore_id,

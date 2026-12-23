@@ -27,8 +27,8 @@ export const MetricNotebookBanner: React.FC<{ dataDocId: number }> = ({
         <div className="MetricNotebookBanner">
             <Icon name="Info" size={15} />
             <span className="MetricNotebookBanner-text">
-                Made from the <b>{metric.name}</b> metric. To change a
-                definition or query, edit the metric.
+                Made from the <b>{metric.name}</b> metric. Definitions and
+                queries are edited on the metric.
             </span>
             <Link to={`/${environment.name}/metric/${metric.id}/`}>
                 Open metric

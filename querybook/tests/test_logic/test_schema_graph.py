@@ -5,8 +5,8 @@ import pytest
 from app.db import DBSession
 from logic import schema_graph as logic
 from logic.schema_graph import ForeignKey, SchemaGraphMetadata
-from models.dictionary import DictionaryMetric, DictionaryMetricColumn
 from models.metastore import DataSchema, DataTable, DataTableColumn
+from tests.dictionary_fixtures import make_dictionary, make_environment
 
 # The sqlite test database lives for the whole session, so each test uses
 # its own metastore and environment ids.
@@ -173,23 +173,21 @@ def test_infer_relationships_skips_declared_composite_and_own_key():
     assert links == []
 
 
-def test_core_tables_resolve_plain_and_qualified_names(metastore_id):
-    environment_id = next(_ids)
-    with DBSession() as session:
-        for name, area, tables in [
-            ("Enrolled", "Program", ["enrollments", "users"]),
-            ("Placed", "Jobs", ["ops.notes", "jobs", "users", "missing"]),
-        ]:
-            metric = DictionaryMetric(
-                environment_id=environment_id, name=name, area=area
-            )
-            session.add(metric)
-            session.flush()
-            for table_name in tables:
-                session.add(
-                    DictionaryMetricColumn(metric_id=metric.id, table_name=table_name)
-                )
-        session.commit()
+def test_core_tables_resolve_plain_and_qualified_names(metastore_id, tmp_path):
+    url, location, engine, tables = make_dictionary("sqlite", tmp_path)
+    environment_id, _ = make_environment(url, location)
+    for name, area, hidden, table_names in [
+        ("Enrolled", "Program", False, ["enrollments", "users"]),
+        ("Placed", "Jobs", False, ["ops.notes", "jobs", "users", "missing"]),
+        ("Retired", "Jobs", True, ["companies"]),
+    ]:
+        engine.execute(
+            tables["metric"].insert(),
+            name=name,
+            stage=area,
+            hidden=hidden,
+            mappings=[{"table_name": table_name} for table_name in table_names],
+        )
 
     _, names, _ = _graph(metastore_id)
     core = logic.get_core_tables(metastore_id, environment_id)

@@ -8,7 +8,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from app.db import with_session
 from const.db import now
-from models.dictionary import DictionaryMetric, DictionaryMetricColumn
+from logic import dictionary as dictionary_logic
 from models.metastore import DataSchema, DataTable, DataTableColumn
 from models.schema_graph import (
     DataTableGraphInfo,
@@ -259,29 +259,22 @@ def resolve_table_name(name: str, ids: Dict[TableName, int]) -> Optional[int]:
 def get_core_tables(metastore_id: int, environment_id: int, session=None):
     """Tables the environment's dictionary metrics read, each with the metrics
     that use it, plus the table names that match nothing in this metastore."""
+    store = dictionary_logic.find_store(environment_id, session=session)
+    if store is None:
+        return {"tables": [], "unmatched": []}
+
     ids = _table_ids_by_name(metastore_id, session)
     metrics_by_table: Dict[int, Dict[int, dict]] = {}
-    unmatched = set()
-    rows = (
-        session.query(
-            DictionaryMetricColumn.table_name,
-            DictionaryMetric.id,
-            DictionaryMetric.name,
-            DictionaryMetric.area,
-        )
-        .join(DictionaryMetric, DictionaryMetric.id == DictionaryMetricColumn.metric_id)
-        .filter(DictionaryMetric.environment_id == environment_id)
-    )
-    for table_name, metric_id, name, area in rows:
+    unmatched = []
+    for table_name, metrics in dictionary_logic.get_metrics_by_table(store).items():
         table_id = resolve_table_name(table_name, ids)
         if table_id is None:
-            unmatched.add(table_name)
+            unmatched.append(table_name)
             continue
-        metrics_by_table.setdefault(table_id, {})[metric_id] = {
-            "id": metric_id,
-            "name": name,
-            "area": area,
-        }
+        for metric in metrics:
+            metrics_by_table.setdefault(table_id, {})[metric["id"]] = {
+                key: metric[key] for key in ("id", "name", "area")
+            }
     return {
         "tables": [
             {

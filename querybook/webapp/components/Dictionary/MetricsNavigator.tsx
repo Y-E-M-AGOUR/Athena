@@ -3,29 +3,55 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useRouteMatch } from 'react-router-dom';
 
-import { IMetricSummary } from 'const/dictionary';
-import { useResource } from 'hooks/useResource';
+import {
+    DictionaryKind,
+    IMetricSummary,
+    ISegment,
+    SEGMENT_STATUS_LABELS,
+} from 'const/dictionary';
+import history from 'lib/router-history';
+import { formatError } from 'lib/utils/error';
 import { currentEnvironmentSelector } from 'redux/environment/selector';
 import { DictionaryResource } from 'resource/dictionary';
+import { IconButton } from 'ui/Button/IconButton';
 import { Icon } from 'ui/Icon/Icon';
 import { Link } from 'ui/Link/Link';
 import { Loading } from 'ui/Loading/Loading';
 import { SearchBar } from 'ui/SearchBar/SearchBar';
 import { Tabs } from 'ui/Tabs/Tabs';
 
+import { EntryModal } from './EntryModal';
 import { StatusDot } from './StatusDot';
-import { useMetricList } from './useMetricList';
+import {
+    useCanEdit,
+    useDictionary,
+    useDictionaryResource,
+} from './useDictionary';
 
 import './Dictionary.scss';
 
 const TABS = ['Metrics', 'Segments', 'Fields'] as const;
 type Tab = typeof TABS[number];
 
-const SEGMENT_STATUS = { ready: 'confirmed', partial: 'draft' } as const;
+const NEW_ENTRY: Record<Tab, { kind: DictionaryKind; label: string }> = {
+    Metrics: { kind: 'metric', label: 'New metric' },
+    Segments: { kind: 'segment', label: 'New segment' },
+    Fields: { kind: 'field', label: 'New column note' },
+};
+
+const SEGMENT_DOT = {
+    ready: 'confirmed',
+    partial: 'draft',
+    missing: 'blocked',
+} as const;
 
 function matches(text: string, query: string) {
     return text.toLowerCase().includes(query.toLowerCase());
 }
+
+const LoadError: React.FC<{ error: any }> = ({ error }) => (
+    <div className="empty-section-message">{formatError(error)}</div>
+);
 
 const MetricList: React.FC<{
     envName: string;
@@ -33,27 +59,30 @@ const MetricList: React.FC<{
     query: string;
     selectedId: number;
 }> = ({ envName, metrics, query, selectedId }) => {
+    const [showHidden, setShowHidden] = useState(false);
+    const hiddenCount = metrics.filter((metric) => metric.hidden).length;
     const byArea = useMemo(() => {
         const groups = new Map<string, IMetricSummary[]>();
         metrics
-            .filter((metric) => matches(metric.name, query))
+            .filter(
+                (metric) =>
+                    (showHidden || !metric.hidden) &&
+                    matches(metric.name, query)
+            )
             .forEach((metric) => {
                 const area = metric.area || 'Uncategorized';
                 groups.set(area, [...(groups.get(area) ?? []), metric]);
             });
         return [...groups.entries()];
-    }, [metrics, query]);
-
-    if (!byArea.length) {
-        return (
-            <div className="empty-section-message">
-                {query ? 'No matching metrics' : 'No metrics yet'}
-            </div>
-        );
-    }
+    }, [metrics, query, showHidden]);
 
     return (
         <>
+            {!byArea.length && (
+                <div className="empty-section-message">
+                    {query ? 'No matching metrics' : 'No metrics yet'}
+                </div>
+            )}
             {byArea.map(([area, areaMetrics]) => (
                 <div key={area}>
                     <div className="DictionaryNav-group">{area}</div>
@@ -63,6 +92,7 @@ const MetricList: React.FC<{
                             to={`/${envName}/metric/${metric.id}/`}
                             className={clsx('DictionaryNav-item', {
                                 selected: metric.id === selectedId,
+                                faint: metric.hidden,
                             })}
                         >
                             <StatusDot status={metric.status} />
@@ -82,25 +112,35 @@ const MetricList: React.FC<{
                     ))}
                 </div>
             ))}
+            {hiddenCount > 0 && (
+                <button
+                    className="DictionaryMore"
+                    onClick={() => setShowHidden((value) => !value)}
+                >
+                    {showHidden
+                        ? 'Leave out hidden metrics'
+                        : `Show ${hiddenCount} hidden`}
+                </button>
+            )}
         </>
     );
 };
 
-const SegmentList: React.FC<{ environmentId: number; query: string }> = ({
-    environmentId,
-    query,
-}) => {
+const SegmentList: React.FC<{
+    environmentId: number;
+    query: string;
+    canSave: boolean;
+}> = ({ environmentId, query, canSave }) => {
+    const [opened, setOpened] = useState<ISegment>(null);
     const getSegments = useCallback(
         () => DictionaryResource.getSegments(environmentId),
         [environmentId]
     );
-    const { data, isLoading } = useResource(getSegments);
-    if (isLoading) {
-        return <Loading />;
+    const { data, error } = useDictionaryResource(getSegments);
+    if (!data) {
+        return error ? <LoadError error={error} /> : <Loading />;
     }
-    const segments = (data ?? []).filter((segment) =>
-        matches(segment.name, query)
-    );
+    const segments = data.filter((segment) => matches(segment.name, query));
     return (
         <>
             <div className="DictionaryNav-group">
@@ -108,18 +148,28 @@ const SegmentList: React.FC<{ environmentId: number; query: string }> = ({
                 <span>{segments.length}</span>
             </div>
             {segments.map((segment) => (
-                <div
+                <button
                     key={segment.id}
-                    className="DictionaryNav-item static"
+                    className="DictionaryNav-item"
                     title={segment.description ?? undefined}
+                    onClick={() => setOpened(segment)}
                 >
                     <StatusDot
-                        status={SEGMENT_STATUS[segment.status] ?? 'blocked'}
-                        label={segment.status}
+                        status={SEGMENT_DOT[segment.status]}
+                        label={SEGMENT_STATUS_LABELS[segment.status]}
                     />
                     <span className="DictionaryNav-name">{segment.name}</span>
-                </div>
+                </button>
             ))}
+            {opened && (
+                <EntryModal
+                    environmentId={environmentId}
+                    kind="segment"
+                    entry={opened}
+                    canSave={canSave}
+                    onHide={() => setOpened(null)}
+                />
+            )}
         </>
     );
 };
@@ -133,14 +183,14 @@ const FieldTableList: React.FC<{
         () => DictionaryResource.getFieldTables(environmentId),
         [environmentId]
     );
-    const { data, isLoading } = useResource(getFieldTables);
-    if (isLoading) {
-        return <Loading />;
+    const { data, error } = useDictionaryResource(getFieldTables);
+    if (!data) {
+        return error ? <LoadError error={error} /> : <Loading />;
     }
     return (
         <>
             <div className="DictionaryNav-group">Tables with column notes</div>
-            {(data ?? [])
+            {data
                 .filter((table) => matches(table.table_name, query))
                 .map((table) => (
                     <Link
@@ -167,7 +217,9 @@ export const MetricsNavigator: React.FC = () => {
     const environment = useSelector(currentEnvironmentSelector);
     const [tab, setTab] = useState<Tab>('Metrics');
     const [query, setQuery] = useState('');
-    const { metrics, isLoading } = useMetricList(environment.id);
+    const [adding, setAdding] = useState(false);
+    const { data: dictionary, error } = useDictionary(environment.id);
+    const canEdit = useCanEdit();
     const match = useRouteMatch<{ id: string }>('/:env/metric/:id/');
     const selectedId = match ? Number(match.params.id) : null;
 
@@ -177,8 +229,23 @@ export const MetricsNavigator: React.FC = () => {
     }, []);
 
     let list: React.ReactNode;
-    if (tab === 'Segments') {
-        list = <SegmentList environmentId={environment.id} query={query} />;
+    if (!dictionary) {
+        list = error ? <LoadError error={error} /> : <Loading />;
+    } else if (!dictionary.configured) {
+        list = (
+            <div className="empty-section-message">
+                This environment has no dictionary yet. An admin can set its
+                location on a query engine.
+            </div>
+        );
+    } else if (tab === 'Segments') {
+        list = (
+            <SegmentList
+                environmentId={environment.id}
+                query={query}
+                canSave={dictionary.can_save}
+            />
+        );
     } else if (tab === 'Fields') {
         list = (
             <FieldTableList
@@ -187,13 +254,11 @@ export const MetricsNavigator: React.FC = () => {
                 query={query}
             />
         );
-    } else if (isLoading && !metrics.length) {
-        list = <Loading />;
     } else {
         list = (
             <MetricList
                 envName={environment.name}
-                metrics={metrics}
+                metrics={dictionary.metrics}
                 query={query}
                 selectedId={selectedId}
             />
@@ -202,13 +267,21 @@ export const MetricsNavigator: React.FC = () => {
 
     return (
         <div className="MetricsNavigator SidebarNavigator">
-            <div className="list-header">
+            <div className="list-header flex-row">
                 <SearchBar
                     value={query}
                     onSearch={setQuery}
                     placeholder={`Search ${tab.toLowerCase()}`}
                     transparent
                 />
+                {canEdit && dictionary?.configured && (
+                    <IconButton
+                        icon="Plus"
+                        tooltip={NEW_ENTRY[tab].label}
+                        tooltipPos="left"
+                        onClick={() => setAdding(true)}
+                    />
+                )}
             </div>
             <Tabs
                 items={TABS}
@@ -218,6 +291,19 @@ export const MetricsNavigator: React.FC = () => {
                 className="list-header"
             />
             <div className="list-content">{list}</div>
+            {adding && (
+                <EntryModal
+                    environmentId={environment.id}
+                    kind={NEW_ENTRY[tab].kind}
+                    canSave={dictionary.can_save}
+                    onHide={() => setAdding(false)}
+                    onCreated={(id) => {
+                        if (tab === 'Metrics') {
+                            history.push(`/${environment.name}/metric/${id}/`);
+                        }
+                    }}
+                />
+            )}
         </div>
     );
 };

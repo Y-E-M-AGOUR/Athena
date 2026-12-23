@@ -83,10 +83,10 @@ faqs:
     - q: 'How do I find out what a metric means?'
       a: |
           <p>
-              Click Metrics in the left sidebar and pick the metric. Its page shows the definition, the owner, the columns it uses and any caveats. The status tells you whether the metric is Draft, Confirmed or Blocked.
+              Click Metrics in the left sidebar and pick the metric. Its page shows the definition, the owner, the columns it uses and any caveats. The status tells you whether the metric is Draft, Needs review, Confirmed or Blocked.
           </p>
           <p>
-              To see the numbers, click Open notebook and run its queries. To change a definition or a query, click Edit on the metric instead of editing the notebook. Saving updates the notebook and adds the change to the change log.
+              To see the numbers, click Open notebook and run its queries. Only admins can change the dictionary. If you're one, click Edit on the metric instead of editing the notebook. Saving updates the notebook and adds the change to the change log.
           </p>
     - q: 'How do I join tables when I do not know how they connect?'
       a: |

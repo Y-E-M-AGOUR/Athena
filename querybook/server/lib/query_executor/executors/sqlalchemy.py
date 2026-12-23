@@ -6,7 +6,7 @@ from sqlalchemy.dialects import registry as sqlalchemy_registry
 from const.query_execution import QueryExecutionErrorType
 from lib.query_executor.base_executor import QueryExecutorBaseClass
 from lib.query_executor.clients.sqlalchemy import SqlAlchemyClient
-from lib.query_executor.executor_template.templates import sqlalchemy_template
+from lib.query_executor.executor_template.templates import sqlalchemy_engine_template
 from lib.query_executor.utils import get_parsed_syntax_error
 
 
@@ -17,7 +17,7 @@ class SqlAlchemyQueryExecutor(QueryExecutorBaseClass):
 
     @classmethod
     def EXECUTOR_TEMPLATE(cls):
-        return sqlalchemy_template
+        return sqlalchemy_engine_template
 
     def _parse_exception(self, e):
         error_type = QueryExecutionErrorType.INTERNAL.value

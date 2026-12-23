@@ -14,13 +14,17 @@ const MetricRoute: React.FC<RouteComponentProps<{ env: string }>> = ({
             <Route
                 path="/:env/metric/:id/"
                 render={({ match }) => (
-                    <MetricPage metricId={Number(match.params['id'])} />
+                    <MetricPage
+                        key={match.params['id']}
+                        metricId={Number(match.params['id'])}
+                    />
                 )}
             />
             <Route
                 path="/:env/dictionary/table/:name/"
                 render={({ match }) => (
                     <DictionaryTablePage
+                        key={match.params['name']}
                         tableName={decodeURIComponent(match.params['name'])}
                     />
                 )}

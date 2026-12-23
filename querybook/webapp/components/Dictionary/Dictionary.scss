@@ -14,6 +14,9 @@
     &.draft {
         background: var(--color-warning-light);
     }
+    &.needs_review {
+        background: var(--color-accent);
+    }
     &.blocked {
         background: var(--color-false);
     }
@@ -38,6 +41,10 @@
         background: var(--color-warning-transp-lightest);
         color: var(--color-warning-dark);
     }
+    &.needs_review {
+        background: var(--color-accent-lightest);
+        color: var(--color-accent-dark);
+    }
     &.blocked {
         background: var(--color-false-transp-lightest);
         color: var(--color-false-dark);
@@ -46,6 +53,10 @@
 
 // Sidebar list
 .MetricsNavigator {
+    .SearchBar {
+        flex: 1;
+    }
+
     .DictionaryNav-group {
         display: flex;
         justify-content: space-between;
@@ -68,7 +79,7 @@
         font-size: var(--small-text-size);
         text-decoration: none;
 
-        &:not(.static):hover {
+        &:hover {
             background: var(--bg-hover);
             color: var(--text-dark);
         }
@@ -76,6 +87,22 @@
             background: var(--color-accent-lightest);
             color: var(--color-accent-dark);
         }
+        &.faint {
+            opacity: 0.6;
+        }
+    }
+
+    button.DictionaryNav-item {
+        width: calc(100% - var(--margin-sm));
+        border: none;
+        background: none;
+        font-family: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .DictionaryMore {
+        margin: var(--margin) var(--padding-sm);
     }
 
     .DictionaryNav-name {
@@ -117,7 +144,7 @@
         max-width: 860px;
     }
 
-    @media (max-width: 1000px) {
+    @media (max-width: 1280px) {
         grid-template-columns: minmax(0, 1fr);
         padding: 24px 20px 64px;
     }
@@ -174,6 +201,7 @@
 
 .MetricPage-title {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-start;
     gap: 16px;
@@ -262,6 +290,8 @@
 
 .DictionaryChip {
     display: inline-flex;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
@@ -531,6 +561,9 @@
     }
 }
 
+.DictionaryForm input,
+.DictionaryForm textarea,
+.DictionaryForm select,
 .MetricPage input:not([type='checkbox']),
 .MetricPage textarea,
 .MetricPage select {
@@ -553,6 +586,7 @@
     }
 }
 
+.DictionaryForm textarea,
 .MetricPage textarea {
     resize: vertical;
     line-height: 1.5;
@@ -581,6 +615,14 @@
         width: auto;
         margin: 0;
     }
+}
+
+.MetricEditor-check + .MetricEditor-check {
+    margin-left: 24px;
+}
+
+.MetricEditor-checks .MetricEditor-check {
+    margin-top: 0;
 }
 
 .MetricPage h2.MetricEditor-measures {
@@ -622,6 +664,47 @@
     color: var(--text-light);
 }
 
+// Dialogs for adding, editing and reading one entry
+.DictionaryForm-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.DictionaryForm-space {
+    flex: 1;
+}
+
+.DictionaryDetails {
+    margin: 0;
+
+    dt {
+        font-size: var(--xsmall-text-size);
+        color: var(--text-lightest);
+    }
+
+    dd {
+        margin: 2px 0 14px;
+        white-space: pre-wrap;
+    }
+
+    .mono {
+        font-family: var(--font-monospace);
+    }
+}
+
+.DictionaryViewOnly {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: var(--border-radius-sm);
+    background: var(--bg-light);
+    color: var(--text-dark);
+    font-size: var(--small-text-size);
+}
+
 // Table page
 .DictionaryTable {
     overflow-x: auto;
@@ -644,6 +727,10 @@
         padding: 8px 10px;
         border-top: 1px solid var(--bg-light);
         vertical-align: top;
+    }
+
+    td.mono {
+        white-space: nowrap;
     }
 }
 

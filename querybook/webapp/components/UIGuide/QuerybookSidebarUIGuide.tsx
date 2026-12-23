@@ -126,8 +126,9 @@ function getQuerybookSidebarTourSteps() {
                     </p>
                     <hr />
                     <p>
-                        Open a metric's notebook to run its queries. Every edit
-                        to a metric is kept in its change log.
+                        Open a metric's notebook to run its queries. Admins can
+                        edit the dictionary here, and every edit to a metric is
+                        kept in its change log.
                     </p>
                 </>
             ),
