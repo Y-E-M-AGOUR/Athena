@@ -1,7 +1,9 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSelector } from 'react-redux';
 
+import { CertificationModal } from 'components/Certification/CertificationModal';
+import { useCertifications } from 'components/Certification/useCertifications';
 import {
     describeChange,
     IMeasure,
@@ -214,6 +216,19 @@ const MetricView: React.FC<{
     onEdit?: () => void;
 }> = ({ metric, envName, onEdit }) => {
     const openNotebook = useOpenNotebook(metric.id);
+    const environment = useSelector(currentEnvironmentSelector);
+    const { data: certified } = useCertifications(environment.id, metric.id);
+    const certifications = useMemo(
+        () =>
+            new Map(
+                (certified?.metrics[0]?.measures ?? []).map((measure) => [
+                    measure.key,
+                    measure,
+                ])
+            ),
+        [certified]
+    );
+    const [certificationKey, setCertificationKey] = useState<string>(null);
     const [showHidden, setShowHidden] = useState(false);
     const visible = metric.measures.filter((measure) => !measure.hidden);
     const hiddenCount = metric.measures.length - visible.length;
@@ -337,6 +352,8 @@ const MetricView: React.FC<{
                         measures={showHidden ? metric.measures : visible}
                         onEdit={onEdit}
                         onOpenNotebook={openNotebook}
+                        certifications={certifications}
+                        onOpenCertification={setCertificationKey}
                     />
                     {hiddenCount > 0 && (
                         <button
@@ -351,6 +368,14 @@ const MetricView: React.FC<{
                 </section>
             </div>
             <MetricAside metric={metric} onOpenNotebook={openNotebook} />
+            {certifications.has(certificationKey) && (
+                <CertificationModal
+                    environmentId={environment.id}
+                    metric={metric}
+                    measure={certifications.get(certificationKey)}
+                    onHide={() => setCertificationKey(null)}
+                />
+            )}
         </div>
     );
 };

@@ -130,6 +130,12 @@ function getQuerybookSidebarTourSteps() {
                         edit the dictionary here, and every edit to a metric is
                         kept in its change log.
                     </p>
+                    <hr />
+                    <p>
+                        At the bottom of its sidebar, Certification shows which
+                        measures an admin has signed off on, and Who can edit
+                        shows which fields may be edited and by whom.
+                    </p>
                 </>
             ),
         },

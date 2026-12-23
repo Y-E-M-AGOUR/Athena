@@ -14,6 +14,7 @@ Athena is Pursuit's data workbench, a fork of Pinterest's open-source Querybook 
   - READMEs: `README.md` and any README next to the feature, such as `plugins/design_systems/README.md`
 - **One voice everywhere.** Match the tone of `README.md`: plain, short sentences that say what a thing does for the reader. Call it Athena, and use the same name for a feature in the app, the help and the READMEs.
 - **Metrics dictionary** (`components/Dictionary/`, `logic/dictionary.py`, `lib/dictionary_store.py`) lives in the database it describes, not in Athena's own. Athena reads it live and other tools may edit it too, so never copy it, and keep the values Athena doesn't show when saving. Its location is a query engine setting: keep Pursuit's out of the repo. Only admins edit, checked on the server.
+- **Certification** (`components/Certification/`, `logic/certification.py`) and **Who can edit** (`components/EditMap/`, `logic/edit_map.py`) are kept in Athena's own database. A sign-off records the SQL the admin read, and the server refuses it if the SQL has changed. The edit rules in `check_edit` apply to admins too: never add a way around a locked field, a required reason or the ban on deletes. Pursuit's import files for both stay out of the repo; the samples in `demo/` use made-up names.
 
 ## Tech Stack
 

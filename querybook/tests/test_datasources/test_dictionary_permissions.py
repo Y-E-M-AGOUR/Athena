@@ -2,10 +2,8 @@
 
 import json
 
-import flask_login
 import pytest
 
-from datasources import dictionary as dictionary_ds
 from tests.dictionary_fixtures import make_dictionary, make_environment
 
 EDITS = [
@@ -20,19 +18,6 @@ def environment_id(flask_client, tmp_path):
     url, location, engine, tables = make_dictionary("sqlite", tmp_path)
     engine.execute(tables["metric"].insert(), name="Employment")
     return make_environment(url, location)[0]
-
-
-@pytest.fixture
-def sign_in(monkeypatch, fake_user):
-    monkeypatch.setattr(flask_login.utils, "_get_user", lambda: fake_user)
-    monkeypatch.setattr(dictionary_ds, "_get_editor_name", lambda: "Ana Diaz")
-
-    def as_user(environment_ids, is_admin):
-        fake_user.is_authenticated = True
-        fake_user.is_admin = is_admin
-        fake_user.environment_ids = environment_ids
-
-    return as_user
 
 
 def _get_metric(client, environment_id):

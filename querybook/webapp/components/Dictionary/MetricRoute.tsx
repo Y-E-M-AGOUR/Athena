@@ -1,6 +1,9 @@
 import React from 'react';
 import { Redirect, Route, RouteComponentProps, Switch } from 'react-router-dom';
 
+import { CertificationPage } from 'components/Certification/CertificationPage';
+import { EditMapPage } from 'components/EditMap/EditMapPage';
+
 import { DictionaryTablePage } from './DictionaryTablePage';
 import { MetricPage } from './MetricPage';
 
@@ -28,6 +31,14 @@ const MetricRoute: React.FC<RouteComponentProps<{ env: string }>> = ({
                         tableName={decodeURIComponent(match.params['name'])}
                     />
                 )}
+            />
+            <Route
+                path="/:env/dictionary/who_can_edit/"
+                component={EditMapPage}
+            />
+            <Route
+                path="/:env/dictionary/certification/"
+                component={CertificationPage}
             />
             {/* No metric chosen: the list is in the sidebar, so go home */}
             <Redirect to={`/${match.params.env}/`} />

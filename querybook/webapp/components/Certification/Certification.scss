@@ -1,0 +1,25 @@
+// Certification. Builds on the dictionary's styles, theme tokens only.
+
+.Certification-modal {
+    padding: 4px 4px 8px;
+
+    h3 {
+        margin: 18px 0 6px;
+        font-size: var(--small-text-size);
+        font-weight: var(--bold-font);
+        color: var(--text-light);
+    }
+
+    .MeasureTable-sql {
+        max-height: 320px;
+        overflow: auto;
+    }
+}
+
+.Certification-summary {
+    p {
+        margin: 8px 0 0;
+        color: var(--text);
+        line-height: 1.5;
+    }
+}

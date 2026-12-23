@@ -1,0 +1,185 @@
+// Who can edit. Builds on the dictionary's styles, theme tokens only.
+
+.EditMap {
+    h2 {
+        flex-wrap: wrap;
+
+        .mono {
+            margin-right: 4px;
+            overflow-wrap: anywhere;
+        }
+
+        .Button {
+            font-size: var(--small-text-size);
+        }
+    }
+
+    th,
+    td .DictionaryPill,
+    .EditMap-reach {
+        white-space: nowrap;
+    }
+
+    h3 {
+        margin: 16px 0 6px;
+        font-size: var(--small-text-size);
+        font-weight: var(--bold-font);
+        color: var(--text-light);
+    }
+
+    button.DictionaryPill {
+        border: none;
+        cursor: pointer;
+
+        &.faded {
+            opacity: 0.45;
+        }
+    }
+}
+
+.EditMap-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    h1 {
+        flex: 1;
+    }
+}
+
+.EditMap-intro {
+    max-width: 680px;
+    margin: 8px 0 0;
+    color: var(--text-light);
+    line-height: 1.5;
+}
+
+.EditMap-tabs {
+    margin-top: 20px;
+}
+
+.EditMap-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+
+    .SearchBar {
+        flex: 1;
+        min-width: 220px;
+    }
+}
+
+.EditMap-actions {
+    white-space: nowrap;
+    text-align: right;
+
+    .IconButton + .IconButton {
+        margin-left: 10px;
+    }
+}
+
+.EditMap-team {
+    font-weight: var(--bold-font);
+    white-space: nowrap;
+}
+
+.EditMap-rules,
+.EditMap-general {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--small-text-size);
+
+    li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 7px 0;
+        border-top: 1px solid var(--bg-light);
+        line-height: 1.5;
+    }
+
+    li > div {
+        flex: 1;
+    }
+
+    .DictionaryPill {
+        flex: none;
+        white-space: nowrap;
+    }
+}
+
+.EditMap-general {
+    margin-top: 10px;
+    font-size: inherit;
+}
+
+.EditMap-columns {
+    margin-right: 6px;
+    color: var(--text-dark);
+    font-size: var(--xsmall-text-size);
+
+    &::after {
+        content: ' ·';
+        color: var(--text-lightest);
+    }
+}
+
+.EditMap-hint {
+    font-size: var(--xsmall-text-size);
+    color: var(--text-lightest);
+}
+
+.EditMap-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-dark);
+        font-size: inherit;
+    }
+
+    input {
+        width: auto;
+    }
+}
+
+.EditMap-result {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: var(--border-radius-sm);
+    background: var(--bg-light);
+    font-size: var(--small-text-size);
+    line-height: 1.5;
+
+    ul {
+        margin: 6px 0 0;
+        padding-left: 20px;
+    }
+
+    &.allowed .EditMap-verdict {
+        color: var(--color-true-dark);
+    }
+
+    &.refused .EditMap-verdict {
+        color: var(--color-false-dark);
+    }
+}
+
+.EditMap-verdict {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: var(--bold-font);
+}
+
+.EditMap-also {
+    margin-top: 10px;
+    color: var(--text-light);
+}

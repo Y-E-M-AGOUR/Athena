@@ -122,6 +122,13 @@
         color: var(--text-lightest);
         font-size: var(--xsmall-text-size);
     }
+
+    // Pages about the whole dictionary, below the lists
+    .DictionaryNav-pages {
+        flex: none;
+        padding: var(--padding-sm) 0 var(--padding-sm) var(--padding);
+        border-top: var(--border);
+    }
 }
 
 // Main pages

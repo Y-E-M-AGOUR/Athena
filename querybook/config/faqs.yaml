@@ -88,6 +88,22 @@ faqs:
           <p>
               To see the numbers, click Open notebook and run its queries. Only admins can change the dictionary. If you're one, click Edit on the metric instead of editing the notebook. Saving updates the notebook and adds the change to the change log.
           </p>
+    - q: 'How do I know whether a number is certified?'
+      a: |
+          <p>
+              Open a metric and look at its measures. Certified means an admin has signed off on that measure's SQL. Needs review means the SQL has changed since. Expand the measure and click Certification to see who signed off, when, and the SQL they read.
+          </p>
+          <p>
+              Certification, at the bottom of the Metrics sidebar, lists every measure and compares it with the queries certified in Claude Data: certified in both, only in Athena, only in Claude Data, or different. Admins sign off there, and click Certify in Claude to certify a measure in Claude Data under their own account.
+          </p>
+    - q: 'Which fields can be edited, and who can edit them?'
+      a: |
+          <p>
+              Open Who can edit at the bottom of the Metrics sidebar. Each field shows the teams that may edit it and its status: Live, Approved, Proposed or Locked. A Proposed field can't be edited until an admin approves it, and nobody can edit a Locked one. The Schema Explorer shows the same on each table.
+          </p>
+          <p>
+              Click the check next to a field to see whether a change would be allowed. The rules are the same for everyone, admins included, and records are never deleted. Athena doesn't edit records itself yet.
+          </p>
     - q: 'How do I join tables when I do not know how they connect?'
       a: |
           <p>

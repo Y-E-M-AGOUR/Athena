@@ -863,3 +863,9 @@
     font-size: var(--xsmall-text-size);
     color: var(--text-light);
 }
+
+.SchemaDrawer-edit {
+    padding-left: 8px !important;
+    text-align: right;
+    white-space: nowrap;
+}

@@ -1,3 +1,5 @@
+import json
+
 from app.db import with_session
 
 from const.data_element import (
@@ -10,6 +12,8 @@ from const.user import UserGroup
 from lib.lineage.utils import lineage as lineage_logic
 from logic import (
     admin as admin_logic,
+    certification as certification_logic,
+    edit_map as edit_map_logic,
     environment as environment_logic,
     metastore as m_logic,
     datadoc as data_doc_logic,
@@ -126,6 +130,14 @@ def set_up_demo(uid: int, session=None):
 
     if data_doc_id:
         session.commit()
+        with open("demo/sample_edit_map.json") as sample:
+            edit_map_logic.import_map(
+                environment.id, json.load(sample), session=session
+            )
+        with open("demo/sample_claude_data_queries.json") as sample:
+            certification_logic.import_claude_queries(
+                environment.id, json.load(sample)["queries"], session=session
+            )
 
         return {
             "environment": environment.name,

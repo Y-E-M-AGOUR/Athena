@@ -222,6 +222,8 @@ export const MetricsNavigator: React.FC = () => {
     const canEdit = useCanEdit();
     const match = useRouteMatch<{ id: string }>('/:env/metric/:id/');
     const selectedId = match ? Number(match.params.id) : null;
+    const page = useRouteMatch<{ page: string }>('/:env/dictionary/:page/')
+        ?.params.page;
 
     const selectTab = useCallback((key: string) => {
         setTab(key as Tab);
@@ -291,6 +293,30 @@ export const MetricsNavigator: React.FC = () => {
                 className="list-header"
             />
             <div className="list-content">{list}</div>
+            {dictionary?.configured && (
+                <nav className="DictionaryNav-pages">
+                    <Link
+                        to={`/${environment.name}/dictionary/certification/`}
+                        className={clsx('DictionaryNav-item', {
+                            selected: page === 'certification',
+                        })}
+                    >
+                        <Icon name="CheckCircle" size={14} />
+                        <span className="DictionaryNav-name">
+                            Certification
+                        </span>
+                    </Link>
+                    <Link
+                        to={`/${environment.name}/dictionary/who_can_edit/`}
+                        className={clsx('DictionaryNav-item', {
+                            selected: page === 'who_can_edit',
+                        })}
+                    >
+                        <Icon name="Users" size={14} />
+                        <span className="DictionaryNav-name">Who can edit</span>
+                    </Link>
+                </nav>
+            )}
             {adding && (
                 <EntryModal
                     environmentId={environment.id}

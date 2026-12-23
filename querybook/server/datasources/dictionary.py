@@ -119,7 +119,7 @@ def get_table_dictionary(environment_id, table_name):
 @in_environment
 def create_dictionary_entry(environment_id, kind, values):
     _verify_values(kind, values, is_new=True)
-    return {"id": logic.create_entry(environment_id, kind, values, _get_editor_name())}
+    return {"id": logic.create_entry(environment_id, kind, values, get_editor_name())}
 
 
 @register("/dictionary/<string:kind>/<int:entity_id>/", methods=["PUT"])
@@ -135,7 +135,7 @@ def update_dictionary_entry(
         entity_id,
         version,
         values,
-        _get_editor_name(),
+        get_editor_name(),
         measures=measures,
     )
 
@@ -145,10 +145,10 @@ def update_dictionary_entry(
 @in_environment
 def delete_dictionary_entry(environment_id, kind, entity_id, version):
     _verify_values(kind, {})
-    logic.delete_entry(environment_id, kind, entity_id, version, _get_editor_name())
+    logic.delete_entry(environment_id, kind, entity_id, version, get_editor_name())
 
 
-def _get_editor_name():
+def get_editor_name():
     with DBSession() as session:
         return User.get(id=current_user.id, session=session).get_name()
 

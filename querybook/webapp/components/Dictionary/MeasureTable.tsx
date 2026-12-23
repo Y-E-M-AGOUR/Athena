@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import React, { useState } from 'react';
 
+import { ICertifiedMeasure } from 'const/certification';
 import { IMeasure } from 'const/dictionary';
 import { generateFormattedDate } from 'lib/utils/datetime';
 import { Button } from 'ui/Button/Button';
@@ -45,7 +46,16 @@ export const MeasureTable: React.FC<{
     // Left out for people who can't edit
     onEdit?: () => void;
     onOpenNotebook: () => void;
-}> = ({ measures, onEdit, onOpenNotebook }) => {
+    // Where each measure's certification stands, by measure key
+    certifications?: Map<string, ICertifiedMeasure>;
+    onOpenCertification: (measureKey: string) => void;
+}> = ({
+    measures,
+    onEdit,
+    onOpenNotebook,
+    certifications,
+    onOpenCertification,
+}) => {
     const [open, setOpen] = useState<Set<string>>(new Set());
     const toggle = (key: string) =>
         setOpen((current) => {
@@ -80,6 +90,7 @@ export const MeasureTable: React.FC<{
             </div>
             {measures.map((measure) => {
                 const isOpen = open.has(measure.key);
+                const certification = certifications?.get(measure.key);
                 return (
                     <div
                         key={measure.key}
@@ -96,6 +107,16 @@ export const MeasureTable: React.FC<{
                                 {measure.hidden && (
                                     <span className="DictionaryPill neutral">
                                         Hidden
+                                    </span>
+                                )}
+                                {certification?.state === 'certified' && (
+                                    <span className="DictionaryPill confirmed">
+                                        Certified
+                                    </span>
+                                )}
+                                {certification?.state === 'needs_review' && (
+                                    <span className="DictionaryPill draft">
+                                        Needs review
                                     </span>
                                 )}
                             </span>
@@ -161,6 +182,18 @@ export const MeasureTable: React.FC<{
                                                 copyText={measure.sql_query}
                                                 title="Copy SQL"
                                             />
+                                            {certification && (
+                                                <Button
+                                                    icon="CheckCircle"
+                                                    title="Certification"
+                                                    theme="text"
+                                                    onClick={() =>
+                                                        onOpenCertification(
+                                                            measure.key
+                                                        )
+                                                    }
+                                                />
+                                            )}
                                             {onEdit && (
                                                 <Button
                                                     icon="Edit"
