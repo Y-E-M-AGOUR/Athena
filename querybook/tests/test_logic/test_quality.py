@@ -1,0 +1,409 @@
+import uuid
+
+import pytest
+import sqlalchemy as sa
+
+from app.db import DBSession
+from lib.dictionary_store import DictionaryError, DictionaryViewOnly
+from lib.record_store import RecordConflict
+from logic import edit_map as edit_map_logic
+from logic import quality as logic
+from models.quality import QualityCheckRun
+from logic import schedule as schedule_logic
+from tests.dictionary_fixtures import POSTGRES_URL, make_environment
+
+ANA = ["ana@example.org"]
+ROWS = [
+    {"id": 1, "name": "Ana", "status": "active", "left_on": None},
+    {"id": 2, "name": "Ben", "status": "left", "left_on": None},
+    {"id": 3, "name": "Cy", "status": "left", "left_on": None},
+    {"id": 4, "name": "Di", "status": "left", "left_on": "2026-03-01"},
+]
+
+
+class Records:
+    """A database with one table of enrollments, in an Athena environment."""
+
+    def __init__(self, kind, tmp_path, can_save=True):
+        if kind == "postgres":
+            schema = f"quality_test_{uuid.uuid4().hex[:12]}"
+            self.url, self.table = POSTGRES_URL, f"{schema}.enrollment"
+            self.engine = sa.create_engine(self.url)
+            self.engine.execute(sa.text(f"create schema {schema}"))
+        else:
+            self.url, self.table = f"sqlite:///{tmp_path}/records.db", "enrollment"
+            self.engine = sa.create_engine(self.url)
+        self.engine.execute(
+            sa.text(
+                f"create table {self.table} "
+                "(id integer primary key, name text, status text, left_on date)"
+            )
+        )
+        self.engine.execute(
+            sa.text(f"insert into {self.table} values (:id, :name, :status, :left_on)"),
+            ROWS,
+        )
+        self.environment_id = make_environment(self.url, "d_", can_save=can_save)[0]
+        edit_map_logic.import_map(
+            self.environment_id,
+            {
+                "teams": [{"name": "Coaches", "members": ANA}],
+                "fields": [
+                    {
+                        "table_name": self.table,
+                        "column_name": column,
+                        "status": status,
+                        "teams": ["Coaches"],
+                    }
+                    for column, status in (
+                        ("left_on", "live"),
+                        ("status", "live"),
+                        ("name", "locked"),
+                    )
+                ],
+                "rules": [
+                    {
+                        "table_name": self.table,
+                        "column_names": "status",
+                        "kind": "allowed",
+                        "rule": "One of the three statuses.",
+                        "allowed_values": ["active", "left", "finished"],
+                    },
+                    {
+                        "table_name": self.table,
+                        "column_names": "status",
+                        "kind": "required",
+                        "rule": "A change of status needs a reason.",
+                        "reason_values": [],
+                    },
+                ],
+            },
+        )
+
+    def add_check(self, **values):
+        return logic.create_check(
+            self.environment_id,
+            {
+                "name": "Left with no leave date",
+                "severity": "figure",
+                "sql_query": f"select id, name from {self.table} "
+                "where status = 'left' and left_on is null order by id",
+                "total_sql": f"select count(*) from {self.table} "
+                "where status = 'left'",
+                "fix_table": self.table,
+                "fix_key": "id",
+                "fix_columns": ["left_on", "status", "name"],
+                **values,
+            },
+        )["id"]
+
+    def value(self, record_id, column="left_on"):
+        return self.engine.execute(
+            sa.text(f"select {column} from {self.table} where id = :id"),
+            {"id": record_id},
+        ).scalar()
+
+
+@pytest.fixture(
+    params=[
+        "sqlite",
+        pytest.param(
+            "postgres",
+            marks=pytest.mark.skipif(not POSTGRES_URL, reason="no test Postgres"),
+        ),
+    ]
+)
+def records(request, db_engine, tmp_path):
+    return Records(request.param, tmp_path)
+
+
+def _fix(records, check_id, key_value=2, changes=None, reason=None, person=ANA):
+    return logic.save_fix(
+        records.environment_id,
+        check_id,
+        key_value,
+        {"left_on": "2026-02-10"} if changes is None else changes,
+        reason,
+        "Ana Diaz",
+        person,
+    )
+
+
+def test_a_run_keeps_the_flagged_records_and_the_counts(records):
+    check_id = records.add_check()
+
+    run = logic.run_check(records.environment_id, check_id, "Ana Diaz")
+
+    assert run["columns"] == ["id", "name"]
+    assert run["rows"] == [[2, "Ben"], [3, "Cy"]]
+    assert (run["failing_count"], run["total_count"]) == (2, 3)
+    assert (run["run_by"], run["error"]) == ("Ana Diaz", None)
+
+
+def test_only_the_latest_run_keeps_its_records(records, monkeypatch):
+    monkeypatch.setattr(logic, "ROW_LIMIT", 1)
+    check_id = records.add_check()
+
+    logic.run_check(records.environment_id, check_id, "Ana Diaz")
+    logic.run_check(records.environment_id, check_id, "Ben")
+
+    check = logic.get_check(records.environment_id, check_id)
+    assert check["run"]["rows"] == [[2, "Ben"]]
+    assert check["run"]["failing_count"] == 2
+    (listed,) = logic.get_checks(records.environment_id)["checks"]
+    assert [run["run_by"] for run in listed["runs"]] == ["Ben", "Ana Diaz"]
+    assert all("rows" not in run for run in listed["runs"])
+    with DBSession() as session:
+        runs = session.query(QualityCheckRun).order_by(QualityCheckRun.id.desc())
+        assert [run.rows for run in runs.filter_by(check_id=check_id)] == [
+            [[2, "Ben"]],
+            None,
+        ]
+
+
+@pytest.mark.parametrize(
+    "values,error",
+    [
+        ({"sql_query": "select nothing from nowhere"}, "refused the query"),
+        ({"total_sql": "select 'many'"}, "must return one number"),
+        ({"sql_query": "update {table} set status = 'gone'"}, "refused the query"),
+    ],
+)
+def test_a_query_that_fails_is_recorded_and_changes_nothing(records, values, error):
+    values = {name: sql.format(table=records.table) for name, sql in values.items()}
+    check_id = records.add_check(**values)
+
+    run = logic.run_check(records.environment_id, check_id, "Ana Diaz")
+
+    assert error in run["error"]
+    assert (run["failing_count"], run["total_count"], run["rows"]) == (None, None, [])
+    assert records.value(1, "status") == "active"
+
+
+def test_a_query_may_use_percent_signs_and_colons(records):
+    check_id = records.add_check(
+        sql_query=f"select id from {records.table} "
+        "where name like 'B%' and ':name' = ':name';",
+        total_sql=None,
+    )
+
+    run = logic.run_check(records.environment_id, check_id, "Ana Diaz")
+
+    assert (run["rows"], run["total_count"], run["error"]) == ([[2]], None, None)
+
+
+def test_the_schedule_runs_every_check(records):
+    records.add_check()
+    records.add_check(name="Everyone", sql_query=f"select id from {records.table}")
+    schedule = schedule_logic.get_task_schedule_by_name(logic.SCHEDULE_NAME)
+
+    assert logic.run_all_checks() >= 2
+
+    assert (schedule.task, schedule.enabled) == (logic.SCHEDULE_TASK, True)
+    checks = logic.get_checks(records.environment_id)["checks"]
+    assert [check["runs"][0]["failing_count"] for check in checks] == [4, 2]
+    assert {check["runs"][0]["run_by"] for check in checks} == {"Schedule"}
+
+
+def test_an_import_adds_only_the_checks_that_are_new(records):
+    check = {"name": "Everyone", "severity": "info", "sql_query": "select 1"}
+    records.add_check()
+
+    first = logic.import_checks(
+        records.environment_id, [check, {**check, "name": "Left with no leave date"}]
+    )
+    second = logic.import_checks(
+        records.environment_id, [{**check, "sql_query": "select 2"}]
+    )
+
+    assert (first, second) == ({"count": 1}, {"count": 0})
+    checks = logic.get_checks(records.environment_id)["checks"]
+    assert [(c["key"], c["severity"]) for c in checks] == [
+        ("everyone", "info"),
+        ("left-with-no-leave-date", "figure"),
+    ]
+    assert checks[0]["sql_query"] == "select 1"
+
+
+@pytest.mark.parametrize(
+    "values,problem",
+    [
+        ({"fix_key": None}, "fill in its table"),
+        ({"fix_columns": [" "]}, "fill in its table"),
+        ({"key": "Left with no leave date"}, "already a check"),
+    ],
+)
+def test_a_check_that_cannot_work_is_refused(records, values, problem):
+    records.add_check()
+
+    with pytest.raises(logic.QualityError, match=problem):
+        records.add_check(name="Another", **values)
+
+    assert len(logic.get_checks(records.environment_id)["checks"]) == 1
+
+
+def test_a_preview_shows_each_change_against_the_rules(records):
+    check_id = records.add_check()
+
+    preview = logic.preview_fix(
+        records.environment_id,
+        check_id,
+        2,
+        {"left_on": "2026-02-10", "status": "paused", "name": "Benny"},
+        None,
+        ANA,
+    )
+
+    fields = {field["column"]: field for field in preview["fields"]}
+    assert preview["can_save"] is True
+    assert (fields["left_on"]["old_value"], fields["left_on"]["new_value"]) == (
+        None,
+        "2026-02-10",
+    )
+    assert fields["left_on"]["allowed"] is True
+    assert fields["status"]["problems"] == [
+        "paused isn't allowed. Use one of: active, left, finished.",
+        "Give a reason for this change.",
+    ]
+    assert "is locked" in fields["name"]["problems"][0]
+    assert records.value(2) is None
+
+
+def test_a_fix_is_saved_logged_and_can_be_undone(records):
+    check_id = records.add_check()
+
+    (edit,) = _fix(records, check_id, reason="Last class attended")
+
+    assert str(records.value(2)) == "2026-02-10"
+    assert edit["old_value"] is None and edit["new_value"] == "2026-02-10"
+    assert (edit["edited_by"], edit["reason"]) == ("Ana Diaz", "Last class attended")
+    assert (edit["table_name"], edit["key_column"], edit["key_value"]) == (
+        records.table,
+        "id",
+        "2",
+    )
+    run = logic.run_check(records.environment_id, check_id, "Ana Diaz")
+    assert run["rows"] == [[3, "Cy"]]
+
+    undone = logic.undo_edit(records.environment_id, edit["id"], "Ben", ANA)
+
+    assert records.value(2) is None
+    assert undone["undone_by"] == "Ben" and undone["undone_at"] is not None
+    assert logic.get_edits(records.environment_id) == [undone]
+    with pytest.raises(logic.QualityError, match="already undone"):
+        logic.undo_edit(records.environment_id, edit["id"], "Ben", ANA)
+
+
+def test_several_fields_are_saved_together(records):
+    check_id = records.add_check()
+
+    edits = _fix(
+        records,
+        check_id,
+        changes={"left_on": "2026-02-10", "status": "finished"},
+        reason="Finished after all",
+    )
+
+    assert [edit["column_name"] for edit in edits] == ["left_on", "status"]
+    assert records.value(2, "status") == "finished"
+    assert str(records.value(2)) == "2026-02-10"
+
+
+@pytest.mark.parametrize(
+    "changes,reason,person,problem",
+    [
+        ({"left_on": "2026-02-10"}, None, ["ben@example.org"], "aren't on a team"),
+        ({"status": "finished"}, None, ANA, "Give a reason"),
+        ({"status": "paused"}, "Break", ANA, "isn't allowed"),
+        ({"name": "Benny"}, "Typo", ANA, "is locked"),
+        ({"left_on": "2026-02-10", "name": "Benny"}, "Typo", ANA, "is locked"),
+        ({"id": "9"}, "Typo", ANA, "can't change id"),
+        ({"left_on": ""}, "Typo", ANA, "No value was changed"),
+        ({}, "Typo", ANA, "No value was changed"),
+    ],
+)
+def test_a_fix_the_rules_refuse_saves_nothing(
+    records, changes, reason, person, problem
+):
+    check_id = records.add_check()
+
+    with pytest.raises(logic.QualityError, match=problem):
+        _fix(records, check_id, changes=changes, reason=reason, person=person)
+
+    assert (records.value(2), records.value(2, "name")) == (None, "Ben")
+    assert logic.get_edits(records.environment_id) == []
+
+
+def test_a_fix_needs_exactly_one_record(records):
+    check_id = records.add_check()
+
+    with pytest.raises(DictionaryError, match="has 0 records"):
+        _fix(records, check_id, key_value=99)
+
+    assert logic.get_edits(records.environment_id) == []
+
+
+def test_a_value_changed_meanwhile_is_not_overwritten(records):
+    check_id = records.add_check()
+    (edit,) = _fix(records, check_id)
+    records.engine.execute(
+        sa.text(f"update {records.table} set left_on = '2026-05-05' where id = 2")
+    )
+
+    with pytest.raises(RecordConflict, match="left_on changed"):
+        logic.undo_edit(records.environment_id, edit["id"], "Ben", ANA)
+
+    assert str(records.value(2)) == "2026-05-05"
+    assert logic.get_edits(records.environment_id)[0]["undone_at"] is None
+
+
+def test_an_undo_follows_the_rules_too(records):
+    check_id = records.add_check()
+    (edit,) = _fix(records, check_id)
+
+    with pytest.raises(logic.QualityError, match="Nothing was undone"):
+        logic.undo_edit(records.environment_id, edit["id"], "Ben", ["ben@example.org"])
+
+    assert str(records.value(2)) == "2026-02-10"
+
+
+@pytest.mark.skipif(not POSTGRES_URL, reason="no test Postgres")
+def test_a_fix_reaches_only_the_table_in_its_own_schema(db_engine, tmp_path):
+    """Two schemas can hold a table of the same name."""
+    first, second = Records("postgres", tmp_path), Records("postgres", tmp_path)
+    _fix(first, first.add_check())
+
+    _fix(second, second.add_check(), changes={"left_on": "2026-04-04"})
+
+    assert str(first.value(2)) == "2026-02-10"
+    assert str(second.value(2)) == "2026-04-04"
+
+
+def test_without_a_write_connection_nothing_is_saved(db_engine, tmp_path):
+    records = Records("sqlite", tmp_path, can_save=False)
+    check_id = records.add_check()
+
+    preview = logic.preview_fix(records.environment_id, check_id, 2, {}, None, ANA)
+    with pytest.raises(DictionaryViewOnly, match="view-only access"):
+        _fix(records, check_id)
+
+    assert preview["can_save"] is False
+    assert logic.get_checks(records.environment_id)["can_save"] is False
+    assert records.value(2) is None
+    assert logic.get_edits(records.environment_id) == []
+
+
+def test_checks_of_another_environment_are_out_of_reach(records):
+    check_id = records.add_check()
+    other = make_environment(records.url, "d_")[0]
+
+    for use in (
+        lambda: logic.get_check(other, check_id),
+        lambda: logic.run_check(other, check_id, "Ana Diaz"),
+        lambda: logic.update_check(other, check_id, {"name": "Mine"}),
+        lambda: logic.delete_check(other, check_id),
+        lambda: logic.save_fix(other, check_id, 2, {}, None, "Ana Diaz", ANA),
+    ):
+        with pytest.raises(logic.QualityError, match="no longer there"):
+            use()
+    assert logic.get_checks(other)["checks"] == []

@@ -187,7 +187,7 @@ def _wait_without_blocking():
 
 
 @functools.lru_cache(maxsize=8)
-def _get_engine(connection_string: str, connect_args_json: str):
+def get_engine(connection_string: str, connect_args_json: str):
     url, connect_args = _get_sqlalchemy_create_engine_kwargs(
         {
             "connection_string": connection_string,
@@ -215,8 +215,8 @@ def get_store(params: dict) -> Optional["DictionaryStore"]:
     write_url = (params.get("write_connection_string") or "").strip()
     return DictionaryStore(
         location,
-        _get_engine(params["connection_string"], connect_args),
-        _get_engine(write_url, connect_args) if write_url else None,
+        get_engine(params["connection_string"], connect_args),
+        get_engine(write_url, connect_args) if write_url else None,
     )
 
 

@@ -24,7 +24,7 @@
             "column_name": "GDP",
             "status": "approved",
             "reach": "All rows",
-            "teams": ["Data team"]
+            "teams": ["Survey team", "Data team"]
         },
         {
             "table_name": "main.world_happiness_2019",

@@ -307,6 +307,15 @@ export const MetricsNavigator: React.FC = () => {
                         </span>
                     </Link>
                     <Link
+                        to={`/${environment.name}/dictionary/quality/`}
+                        className={clsx('DictionaryNav-item', {
+                            selected: page === 'quality',
+                        })}
+                    >
+                        <Icon name="Activity" size={14} />
+                        <span className="DictionaryNav-name">Data quality</span>
+                    </Link>
+                    <Link
                         to={`/${environment.name}/dictionary/who_can_edit/`}
                         className={clsx('DictionaryNav-item', {
                             selected: page === 'who_can_edit',

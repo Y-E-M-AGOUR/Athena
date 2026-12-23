@@ -17,6 +17,7 @@ from logic import (
     environment as environment_logic,
     metastore as m_logic,
     datadoc as data_doc_logic,
+    quality as quality_logic,
     user as user_logic,
     tag as tag_logic,
     data_element as de_logic,
@@ -137,6 +138,10 @@ def set_up_demo(uid: int, session=None):
         with open("demo/sample_claude_data_queries.json") as sample:
             certification_logic.import_claude_queries(
                 environment.id, json.load(sample)["queries"], session=session
+            )
+        with open("demo/sample_quality_checks.json") as sample:
+            quality_logic.import_checks(
+                environment.id, json.load(sample)["checks"], session=session
             )
 
         return {

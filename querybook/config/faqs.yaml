@@ -102,7 +102,15 @@ faqs:
               Open Who can edit at the bottom of the Metrics sidebar. Each field shows the teams that may edit it and its status: Live, Approved, Proposed or Locked. A Proposed field can't be edited until an admin approves it, and nobody can edit a Locked one. The Schema Explorer shows the same on each table.
           </p>
           <p>
-              Click the check next to a field to see whether a change you made would be allowed. You have to be on one of the field's teams, and an admin can add you on the Teams tab. The rules are the same for everyone, admins included, and records are never deleted. Athena doesn't edit records itself yet.
+              Click the check next to a field to see whether a change you made would be allowed. You have to be on one of the field's teams, and an admin can add you on the Teams tab. The rules are the same for everyone, admins included, and records are never deleted. Fixes made on the Data quality page follow these rules.
+          </p>
+    - q: 'How do I find and fix records with a problem?'
+      a: |
+          <p>
+              Open Data quality at the bottom of the Metrics sidebar. Each check looks for one kind of problem and says which metric it affects and which team owns the fix. Open a check to see the records it flagged and its history. Checks run once a day. Click Message the team to copy a message for Slack with the counts and a link, and no records.
+          </p>
+          <p>
+              Admins can click Fix on a flagged record, type the new value and a reason, preview the change, and save it. The rules in Who can edit apply, admins included. Every fix is in the Fix log with who made it and why, and Undo puts the old value back.
           </p>
     - q: 'How do I join tables when I do not know how they connect?'
       a: |

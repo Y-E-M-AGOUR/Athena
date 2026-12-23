@@ -133,8 +133,9 @@ function getQuerybookSidebarTourSteps() {
                     <hr />
                     <p>
                         At the bottom of its sidebar, Certification shows which
-                        measures an admin has signed off on, and Who can edit
-                        shows which fields may be edited and by whom.
+                        measures an admin has signed off on, Data quality shows
+                        the records that need a fix, and Who can edit shows
+                        which fields may be edited and by whom.
                     </p>
                 </>
             ),

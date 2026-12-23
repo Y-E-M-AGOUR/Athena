@@ -20,4 +20,5 @@ from .query_review import *
 from .dictionary import *
 from .edit_map import *
 from .certification import *
+from .quality import *
 from .schema_graph import *

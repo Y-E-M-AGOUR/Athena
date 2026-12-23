@@ -24,6 +24,7 @@ from . import python_cell
 from . import dictionary
 from . import edit_map
 from . import certification
+from . import quality
 
 # Keep this at the end of imports to make sure the plugin APIs override the default ones
 try:
@@ -59,3 +60,4 @@ python_cell
 dictionary
 edit_map
 certification
+quality
