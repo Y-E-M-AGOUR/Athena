@@ -34,7 +34,12 @@ class EditTeam(Base, CRUDMixin):
     description = sql.Column(sql.String(length=description_length))
     # Where the members come from when the list isn't kept here
     members_source = sql.Column(sql.String(length=name_length))
+    # The emails or usernames of the people on it
     members = sql.Column(sql.JSON, nullable=False, default=list)
+    # Everyone in the environment is on it
+    everyone = sql.Column(
+        sql.Boolean, nullable=False, default=False, server_default=sql.false()
+    )
 
     def to_dict(self):
         return {
@@ -43,6 +48,7 @@ class EditTeam(Base, CRUDMixin):
             "description": self.description,
             "members_source": self.members_source,
             "members": self.members or [],
+            "everyone": bool(self.everyone),
         }
 
 

@@ -87,7 +87,7 @@ Open **Who can edit** at the bottom of the Metrics sidebar. It lists each field 
 -   **Proposed**: asked for, and not editable until an admin approves it
 -   **Locked**: nobody can edit it
 
-Each table also lists its rules: values that are allowed, changes that need a reason, and other changes an edit sets off. **Check a change** says whether a change to a field would be allowed. The rules are the same for everyone, admins included: a locked field stays locked, a required reason is always asked for, and records are never deleted. The Schema Explorer shows the same statuses and rules on each table.
+Each table also lists its rules: values that are allowed, changes that need a reason, and other changes an edit sets off. **Check a change** says whether a change you made to a field would be allowed. You have to be on one of the field's teams: listed on it by email or username, or the team is marked as everyone in the environment. The rules are the same for everyone, admins included: a locked field stays locked, a required reason is always asked for, and records are never deleted. The Schema Explorer shows the same statuses and rules on each table.
 
 This page is the record of what may be edited. Athena doesn't edit records itself yet.
 

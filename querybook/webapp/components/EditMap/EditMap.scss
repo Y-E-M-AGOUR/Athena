@@ -183,3 +183,15 @@
     margin-top: 10px;
     color: var(--text-light);
 }
+
+// A yes-or-no question: the box sits before its label
+.DictionaryField.EditMap-check {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+
+    input {
+        width: auto;
+    }
+}

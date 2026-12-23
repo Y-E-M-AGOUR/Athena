@@ -360,12 +360,15 @@ const TeamsTab: React.FC<{
                                         </span>
                                     </div>
                                 )}
-                                {team.members.join(', ') ||
-                                    (!team.members_source && (
-                                        <span className="DictionaryFaint">
-                                            Nobody listed
-                                        </span>
-                                    ))}
+                                {team.everyone ? (
+                                    'Everyone in this environment'
+                                ) : team.members.length ? (
+                                    team.members.join(', ')
+                                ) : (
+                                    <span className="DictionaryFaint">
+                                        Nobody listed, so nobody can edit
+                                    </span>
+                                )}
                             </td>
                             <td>
                                 {
@@ -553,7 +556,8 @@ export const EditMapPage: React.FC = () => {
                 <p className="EditMap-intro">
                     The fields that can be edited outside the apps that own
                     them, the teams that may edit each one, and the rules an
-                    edit has to follow. The rules hold for everyone, admins
+                    edit has to follow. Only someone on one of a field's teams
+                    can edit it, and the rules hold for everyone, admins
                     included: a locked field stays locked, and records are never
                     deleted.
                 </p>

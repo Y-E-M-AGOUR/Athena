@@ -102,7 +102,7 @@ faqs:
               Open Who can edit at the bottom of the Metrics sidebar. Each field shows the teams that may edit it and its status: Live, Approved, Proposed or Locked. A Proposed field can't be edited until an admin approves it, and nobody can edit a Locked one. The Schema Explorer shows the same on each table.
           </p>
           <p>
-              Click the check next to a field to see whether a change would be allowed. The rules are the same for everyone, admins included, and records are never deleted. Athena doesn't edit records itself yet.
+              Click the check next to a field to see whether a change you made would be allowed. You have to be on one of the field's teams, and an admin can add you on the Teams tab. The rules are the same for everyone, admins included, and records are never deleted. Athena doesn't edit records itself yet.
           </p>
     - q: 'How do I join tables when I do not know how they connect?'
       a: |

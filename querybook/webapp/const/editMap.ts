@@ -17,7 +17,10 @@ export interface IEditTeam {
     description: string | null;
     // Where the members come from when the list isn't kept here
     members_source: string | null;
+    // The emails or usernames of the people on it
     members: string[];
+    // Everyone in the environment is on it
+    everyone: boolean;
 }
 
 export interface IEditField {

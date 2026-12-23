@@ -90,6 +90,41 @@ def test_admins_are_held_to_the_rules_too(
     assert checked.get_json()["data"]["allowed"] is False
 
 
+def test_an_admin_off_the_team_is_refused_until_added(
+    flask_client, environment_id, field_id, sign_in
+):
+    sign_in([environment_id], is_admin=True)
+    team = logic.create_entry(environment_id, "team", {"name": "Coaches"})
+    logic.update_entry(
+        environment_id,
+        "field",
+        field_id,
+        {"status": "approved", "team_ids": [team["id"]]},
+    )
+    check = {"table_name": "people", "column_name": "nickname", "value": "Al"}
+
+    def checked():
+        response = _send(
+            flask_client, "post", "/ds/edit_map/check/", environment_id, check
+        )
+        return response.get_json()["data"]
+
+    assert checked()["problems"] == [
+        "You aren't on a team that may edit people.nickname: Coaches."
+    ]
+
+    added = _send(
+        flask_client,
+        "put",
+        f"/ds/edit_map/team/{team['id']}/",
+        environment_id,
+        {"values": {"members": ["Ana@example.org"]}},
+    )
+
+    assert added.status_code == 200
+    assert checked()["allowed"] is True
+
+
 @pytest.mark.parametrize("method,url,body", EDITS)
 def test_people_outside_the_environment_get_nothing(
     flask_client, environment_id, field_id, sign_in, method, url, body
@@ -114,6 +149,7 @@ def test_people_outside_the_environment_get_nothing(
         ("/ds/edit_map/rule/", {"values": {"kind": "sometimes", "rule": "x"}}),
         ("/ds/edit_map/import/", {"content": {"fields": [{"table_name": "t"}]}}),
         ("/ds/edit_map/field/", {"values": ["status"]}),
+        ("/ds/edit_map/team/", {"values": {"name": "Desk", "everyone": "yes"}}),
         ("/ds/edit_map/import/", {"content": []}),
     ],
 )

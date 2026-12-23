@@ -42,7 +42,8 @@ export const CheckChangeModal: React.FC<{
                     <span className="mono">
                         {field.table_name}.{field.column_name}
                     </span>{' '}
-                    through. Nothing is changed. The rules are the same for
+                    through if you made it. Nothing is changed. You have to be
+                    on one of the field's teams, and the rules are the same for
                     everyone, admins included.
                 </p>
                 <div className="DictionaryField">

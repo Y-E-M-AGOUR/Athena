@@ -1,6 +1,6 @@
 """Who can edit: the fields open to editing outside the apps that own them,
-the teams that may edit each, and the rules an edit must follow. The rules
-hold for everyone, admins included."""
+the teams that may edit each, and the rules an edit must follow. The teams
+and the rules hold for everyone, admins included."""
 
 from app.db import with_session
 from lib.dictionary_store import DictionaryError
@@ -27,7 +27,7 @@ GENERAL_KINDS = ("general", "app_only")
 LINKED_KINDS = ("also", "history")
 MODELS = {"team": EditTeam, "field": EditField, "rule": EditRule}
 VALUES = {
-    "team": ("name", "description", "members_source", "members"),
+    "team": ("name", "description", "members_source", "members", "everyone"),
     "field": ("table_name", "column_name", "status", "reach", "note", "team_ids"),
     "rule": (
         "table_name",
@@ -211,6 +211,13 @@ def import_map(environment_id, content, session=None):
     return added
 
 
+def _is_on(team, person):
+    names = {name.strip().lower() for name in person if name}
+    return team.everyone or any(
+        member.strip().lower() in names for member in team.members or []
+    )
+
+
 def _covers(rule, column_name):
     names = [name.strip() for name in (rule.column_names or "*").split(",")]
     return "*" in names or column_name in names
@@ -224,11 +231,12 @@ def check_edit(
     value=None,
     reason=None,
     is_delete=False,
+    person=(),
     session=None,
 ):
-    """Whether a record's field may be changed to `value`. Returns the
-    problems that stop it, and what else the change sets off. No role is
-    exempt."""
+    """Whether `person`, given as the email and username they go by, may
+    change a record's field to `value`. Returns the problems that stop it,
+    and what else the change sets off. No role is exempt."""
     if is_delete:
         return {
             "allowed": False,
@@ -251,6 +259,11 @@ def check_edit(
         problems.append(f"{name} is locked. Nobody can edit it, admins included.")
     elif field.status not in EDITABLE_STATUSES:
         problems.append(f"{name} is proposed. An admin has to approve it first.")
+    elif not field.teams:
+        problems.append(f"No team is set to edit {name}.")
+    elif not any(_is_on(team, person) for team in field.teams):
+        teams = ", ".join(team.name for team in field.teams)
+        problems.append(f"You aren't on a team that may edit {name}: {teams}.")
 
     rules = [
         rule

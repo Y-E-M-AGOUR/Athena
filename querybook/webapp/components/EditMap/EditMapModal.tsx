@@ -14,7 +14,14 @@ import { EditMapResource } from 'resource/editMap';
 import { Button } from 'ui/Button/Button';
 import { Modal } from 'ui/Modal/Modal';
 
-type FieldType = 'text' | 'multiline' | 'select' | 'list' | 'teams' | 'reason';
+type FieldType =
+    | 'text'
+    | 'multiline'
+    | 'select'
+    | 'list'
+    | 'teams'
+    | 'reason'
+    | 'checkbox';
 
 interface IFormField {
     name: string;
@@ -72,13 +79,18 @@ const FORMS: Record<
                 name: 'members_source',
                 label: 'Members come from',
                 mono: true,
-                hint: 'Fill this in when the members are kept in the database.',
+                hint: 'Where the members are kept, for reference. Only the people listed below can edit.',
+            },
+            {
+                name: 'everyone',
+                label: 'Everyone in this environment is on this team',
+                type: 'checkbox',
             },
             {
                 name: 'members',
                 label: 'Members',
                 type: 'list',
-                hint: 'One per line.',
+                hint: "Each person's email or username, one per line.",
             },
         ],
         removeMessage: 'This also takes the team off every field it can edit.',
@@ -180,6 +192,8 @@ export const EditMapModal: React.FC<IProps> = ({
                     ? toLines(start[name])
                     : type === 'teams'
                     ? start[name] ?? []
+                    : type === 'checkbox'
+                    ? start[name] ?? false
                     : start[name] ?? (options ? Object.keys(options)[0] : ''),
             ])
         ),
@@ -281,6 +295,16 @@ export const EditMapModal: React.FC<IProps> = ({
                 </select>
             );
         }
+        if (type === 'checkbox') {
+            return (
+                <input
+                    id={id}
+                    type="checkbox"
+                    checked={values[name]}
+                    onChange={(event) => setValue(name, event.target.checked)}
+                />
+            );
+        }
         if (type === 'teams') {
             const selected: number[] = values[name];
             return teams.length ? (
@@ -364,7 +388,14 @@ export const EditMapModal: React.FC<IProps> = ({
         >
             <div className="DictionaryForm">
                 {shown.map((field) => (
-                    <div className="DictionaryField" key={field.name}>
+                    <div
+                        className={
+                            field.type === 'checkbox'
+                                ? 'DictionaryField EditMap-check'
+                                : 'DictionaryField'
+                        }
+                        key={field.name}
+                    >
                         <label htmlFor={`edit-map-${field.name}`}>
                             {field.label}
                         </label>

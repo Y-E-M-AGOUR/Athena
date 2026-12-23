@@ -6,7 +6,8 @@ from tests.dictionary_fixtures import make_environment
 EXPORTED = {
     "teams": [
         {"name": "Coaches", "description": "Run a class", "members": ["a@example.org"]},
-        {"name": "Front desk"},
+        {"name": "Front desk", "everyone": True},
+        {"name": "Office"},
     ],
     "fields": [
         {
@@ -16,9 +17,26 @@ EXPORTED = {
             "reach": "Their own classes",
             "teams": ["Coaches"],
         },
-        {"table_name": "enrollment", "column_name": "notes", "status": "proposed"},
+        {
+            "table_name": "enrollment",
+            "column_name": "notes",
+            "status": "proposed",
+            "teams": ["Coaches", "Office"],
+        },
         {"table_name": "enrollment", "column_name": "deleted_at", "status": "locked"},
-        {"table_name": "people", "column_name": "nickname", "status": "approved"},
+        {
+            "table_name": "people",
+            "column_name": "nickname",
+            "status": "approved",
+            "teams": ["Front desk"],
+        },
+        {"table_name": "people", "column_name": "city", "status": "approved"},
+        {
+            "table_name": "people",
+            "column_name": "phone",
+            "status": "live",
+            "teams": ["Office"],
+        },
     ],
     "rules": [
         {
@@ -61,6 +79,7 @@ def environment_id(db_engine):
 
 
 def _check(environment_id, column="status", table="enrollment", **kwargs):
+    kwargs.setdefault("person", ["A@Example.org ", "ana"])
     return logic.check_edit(environment_id, table, column, **kwargs)
 
 
@@ -71,10 +90,14 @@ def test_an_import_lists_fields_with_their_teams_and_rules(environment_id):
     status = next(f for f in edit_map["fields"] if f["column_name"] == "status")
     assert [teams[team_id] for team_id in status["team_ids"]] == ["Coaches"]
     assert status["reach"] == "Their own classes"
-    assert len(edit_map["fields"]) == 4 and len(edit_map["rules"]) == 5
+    assert len(edit_map["fields"]) == 6 and len(edit_map["rules"]) == 5
 
     for_table = logic.get_map(environment_id, table_name="people")
-    assert [f["column_name"] for f in for_table["fields"]] == ["nickname"]
+    assert [f["column_name"] for f in for_table["fields"]] == [
+        "city",
+        "nickname",
+        "phone",
+    ]
     assert [rule["kind"] for rule in for_table["rules"]] == ["required"]
 
 
@@ -91,7 +114,7 @@ def test_a_second_import_adds_only_what_is_new(environment_id):
         {
             **EXPORTED,
             "fields": EXPORTED["fields"]
-            + [{"table_name": "people", "column_name": "city", "status": "proposed"}],
+            + [{"table_name": "people", "column_name": "age", "status": "proposed"}],
         },
     )
 
@@ -120,6 +143,8 @@ def test_an_allowed_change_lists_what_else_it_sets_off(environment_id):
         ("status", {"value": "left"}, "Give a reason"),
         ("status", {"value": "left", "reason": "  "}, "Give a reason"),
         ("status", {"is_delete": True}, "never deleted"),
+        ("status", {"value": "active", "person": ["b@example.org"]}, "Coaches"),
+        ("status", {"value": "active", "person": [None, ""]}, "aren't on a team"),
     ],
 )
 def test_a_change_that_breaks_a_rule_is_refused(
@@ -138,6 +163,22 @@ def test_a_reason_is_asked_for_only_where_a_rule_says_so(environment_id):
     assert _check(environment_id, "nickname", "people", value="Al", reason="Asked")[
         "allowed"
     ]
+
+
+@pytest.mark.parametrize(
+    "column,reason,problem",
+    [
+        ("nickname", "Asked", None),
+        ("city", "Asked", "No team is set to edit people.city."),
+        ("phone", "Asked", "You aren't on a team that may edit people.phone: Office."),
+    ],
+)
+def test_only_someone_on_one_of_its_teams_may_edit_a_field(
+    environment_id, column, reason, problem
+):
+    result = _check(environment_id, column, "people", value="x", reason=reason)
+
+    assert result["problems"] == ([problem] if problem else [])
 
 
 def test_approving_a_proposed_field_opens_it(environment_id):
@@ -187,7 +228,9 @@ def test_removing_a_team_takes_it_off_its_fields(environment_id):
 
     logic.delete_entry(environment_id, "team", coaches["id"])
 
-    assert all(not f["team_ids"] for f in logic.get_map(environment_id)["fields"])
+    fields = logic.get_map(environment_id)["fields"]
+    assert all(coaches["id"] not in f["team_ids"] for f in fields)
+    assert not _check(environment_id, value="active")["allowed"]
 
 
 def test_entries_of_another_environment_are_out_of_reach(environment_id):

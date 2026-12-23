@@ -1,6 +1,17 @@
+from flask_login import current_user
+
 from app.datasource import admin_only, api_assert, register
+from app.db import DBSession
 from datasources.dictionary import in_environment
 from logic import edit_map as logic
+from models.user import User
+
+
+def get_person():
+    """The names the signed-in person may be listed under on a team."""
+    with DBSession() as session:
+        user = User.get(id=current_user.id, session=session)
+        return [user.email, user.username]
 
 
 def _is_text(value, required=False):
@@ -32,6 +43,10 @@ def _verify_values(kind, values, is_new=False):
     if kind == "team":
         verify("name", required, "Give the team a name")
         api_assert(_is_text_list(values.get("members")), "Members must be a list")
+        api_assert(
+            isinstance(values.get("everyone", False), bool),
+            "Everyone must be yes or no",
+        )
     elif kind == "field":
         verify("table_name", required, "Fill in the table")
         verify("column_name", required, "Fill in the column")
@@ -74,6 +89,7 @@ def check_edit(
         value=value,
         reason=reason,
         is_delete=is_delete,
+        person=get_person(),
     )
 
 

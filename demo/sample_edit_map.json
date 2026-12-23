@@ -2,13 +2,13 @@
     "teams": [
         {
             "name": "Survey team",
-            "description": "Publishes each year's survey results.",
-            "members": ["demo-user-1"]
+            "description": "Publishes each year's survey results. Everyone here is on it.",
+            "everyone": true
         },
         {
             "name": "Data team",
             "description": "Keeps the reference data the survey is joined to.",
-            "members_source": "The people marked as data staff in the survey tool"
+            "members": ["data-lead@example.org"]
         }
     ],
     "fields": [
