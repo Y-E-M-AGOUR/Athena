@@ -1,0 +1,93 @@
+// The dictionary's part of the home page. Theme tokens only.
+
+.AthenaHome {
+    width: 100%;
+    max-width: 960px;
+    padding: 0 12px;
+
+    .Landing-section-title {
+        margin: 24px 0 8px;
+        font-size: var(--med-text-size);
+        font-weight: var(--bold-font);
+        font-family: var(--font-accent);
+    }
+}
+
+.AthenaHome-stats,
+.AthenaHome-stations {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.AthenaHome-stat,
+.AthenaHome-station {
+    padding: 14px 16px;
+    border-radius: var(--border-radius-sm);
+    background: var(--bg-light);
+    color: var(--text);
+
+    &:hover {
+        background: var(--bg-hover);
+    }
+}
+
+.AthenaHome-stat-value {
+    font-size: var(--xlarge-text-size);
+    font-weight: var(--bold-font);
+    color: var(--text-dark);
+}
+
+.AthenaHome-stat-label {
+    margin-top: 2px;
+    color: var(--text-dark);
+}
+
+.AthenaHome-stat-note,
+.AthenaHome-station-about,
+.AthenaHome-change-time {
+    font-size: var(--small-text-size);
+    color: var(--text-light);
+}
+
+.AthenaHome-station {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+
+    .Icon {
+        flex: none;
+        margin-top: 2px;
+    }
+}
+
+.AthenaHome-station-name {
+    display: block;
+    font-weight: var(--bold-font);
+    color: var(--text-dark);
+}
+
+.AthenaHome-station-about {
+    display: block;
+}
+
+.AthenaHome-change {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: var(--border);
+
+    &:last-child {
+        border-bottom: none;
+    }
+
+    a {
+        color: var(--color-accent-dark);
+    }
+}
+
+.AthenaHome-change-time {
+    flex: none;
+}

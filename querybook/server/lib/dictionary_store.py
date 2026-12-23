@@ -304,6 +304,30 @@ class DictionaryStore:
             .order_by(history.c.changed_at.desc(), history.c.id.desc())
             .limit(HISTORY_LIMIT)
         )
+        return self._read_history(query)
+
+    def get_recent_history(self, limit):
+        """The latest changes to anything in the dictionary, without the
+        values, or None if this login may not read the log."""
+        history = self.tables["history"].c
+        query = (
+            sa.select(
+                [
+                    history.entity_type,
+                    history.entity_id,
+                    history.entity_name,
+                    history.operation,
+                    history.changed_by,
+                    history.changed_by_label,
+                    history.changed_at,
+                ]
+            )
+            .order_by(history.changed_at.desc(), history.id.desc())
+            .limit(limit)
+        )
+        return self._read_history(query)
+
+    def _read_history(self, query):
         try:
             with self._read_engine.connect() as conn:
                 return [dict(row) for row in conn.execute(query).mappings()]

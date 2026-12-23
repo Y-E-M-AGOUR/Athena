@@ -135,7 +135,8 @@ function getQuerybookSidebarTourSteps() {
                         At the bottom of its sidebar, Certification shows which
                         measures an admin has signed off on, Data quality shows
                         the records that need a fix, and Who can edit shows
-                        which fields may be edited and by whom.
+                        which fields may be edited and by whom. Ask Claude takes
+                        a question and the definitions that match it to Claude.
                     </p>
                 </>
             ),

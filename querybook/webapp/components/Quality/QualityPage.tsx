@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 
 import { ImportButton } from 'components/Dictionary/ImportButton';
 import { useCanEdit } from 'components/Dictionary/useDictionary';
+import { ago } from 'const/dictionary';
 import {
     formatShare,
     groupByMetric,
@@ -20,7 +21,7 @@ import {
 import { useBrowserTitle } from 'hooks/useBrowserTitle';
 import { useResource } from 'hooks/useResource';
 import { sendConfirm } from 'lib/querybookUI';
-import { fromNow, generateFormattedDate } from 'lib/utils/datetime';
+import { generateFormattedDate } from 'lib/utils/datetime';
 import { formatError } from 'lib/utils/error';
 import { getQueryString } from 'lib/utils/query-string';
 import { currentEnvironmentSelector } from 'redux/environment/selector';
@@ -45,10 +46,6 @@ const TABS = [
 const SEVERITIES = Object.keys(SEVERITY_LABELS) as QualitySeverity[];
 
 // How long ago, never "in a few seconds" when the server's clock is ahead
-function ago(time: number) {
-    return fromNow(Math.min(time, Math.floor(Date.now() / 1000)));
-}
-
 const Stat: React.FC<{ value: React.ReactNode; label: string }> = ({
     value,
     label,

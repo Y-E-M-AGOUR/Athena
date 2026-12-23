@@ -104,6 +104,14 @@ faqs:
           <p>
               Click the check next to a field to see whether a change you made would be allowed. You have to be on one of the field's teams, and an admin can add you on the Teams tab. The rules are the same for everyone, admins included, and records are never deleted. Fixes made on the Data quality page follow these rules.
           </p>
+    - q: 'How do I ask Claude a question about the numbers?'
+      a: |
+          <p>
+              Type it in the box on the home page, or open Ask Claude at the bottom of the Metrics sidebar. Athena finds the definitions that match. If a measure is already certified, it is shown first: open it to run it from its notebook.
+          </p>
+          <p>
+              Click Open in Claude to take your question and those definitions to Claude under your own account. If the text isn't already in Claude's message box, paste it. Claude gets definitions, table and column names and certified SQL. It never gets records or query results. Click What Athena sends to read it first.
+          </p>
     - q: 'How do I find and fix records with a problem?'
       a: |
           <p>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Redirect, Route, RouteComponentProps, Switch } from 'react-router-dom';
 
+import { AskPage } from 'components/Ask/AskPage';
 import { CertificationPage } from 'components/Certification/CertificationPage';
 import { EditMapPage } from 'components/EditMap/EditMapPage';
 import { QualityPage } from 'components/Quality/QualityPage';
@@ -42,6 +43,7 @@ const MetricRoute: React.FC<RouteComponentProps<{ env: string }>> = ({
                 component={CertificationPage}
             />
             <Route path="/:env/dictionary/quality/" component={QualityPage} />
+            <Route path="/:env/dictionary/ask/" component={AskPage} />
             {/* No metric chosen: the list is in the sidebar, so go home */}
             <Redirect to={`/${match.params.env}/`} />
         </Switch>

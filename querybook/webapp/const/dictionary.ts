@@ -1,5 +1,7 @@
 import { capitalize } from 'lodash';
 
+import { fromNow } from 'lib/utils/datetime';
+
 export type DictionaryStatus =
     | 'draft'
     | 'needs_review'
@@ -176,4 +178,10 @@ export function describeChange(
         default:
             return `${getFieldLabel(change)} edited`;
     }
+}
+
+// How long ago, in words. A clock a little ahead of the server's never
+// reads as the future.
+export function ago(time: number) {
+    return fromNow(Math.min(time, Math.floor(Date.now() / 1000)));
 }

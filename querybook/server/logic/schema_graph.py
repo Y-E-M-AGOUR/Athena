@@ -234,6 +234,31 @@ def get_schema_graph(metastore_id: int, session=None):
 
 
 @with_session
+def get_links_between(metastore_id: int, table_names, session=None) -> List[str]:
+    """How these tables link to each other, one `a.x = b.y` for each
+    relationship between two of them."""
+    ids = _table_ids_by_name(metastore_id, session)
+    names = {table_id: ".".join(name) for name, table_id in ids.items()}
+    wanted = {resolve_table_name(name, ids) for name in table_names} - {None}
+    relationships = (
+        session.query(DataTableRelationship)
+        .filter_by(metastore_id=metastore_id)
+        .filter(
+            DataTableRelationship.from_table_id.in_(wanted),
+            DataTableRelationship.to_table_id.in_(wanted),
+        )
+    )
+    return sorted(
+        " and ".join(
+            f"{names[link.from_table_id]}.{from_column} = "
+            f"{names[link.to_table_id]}.{to_column}"
+            for from_column, to_column in zip(link.from_columns, link.to_columns)
+        )
+        for link in relationships
+    )
+
+
+@with_session
 def get_unreadable_columns(table_id: int, session=None) -> List[str]:
     row = (
         session.query(DataTableGraphInfo.unreadable_columns)

@@ -31,6 +31,13 @@ import {
 import './Dictionary.scss';
 
 const TABS = ['Metrics', 'Segments', 'Fields'] as const;
+// The pages under /dictionary/, as the sidebar links to them
+const PAGES = [
+    ['ask', 'Ask Claude', 'MessageCircle'],
+    ['certification', 'Certification', 'CheckCircle'],
+    ['quality', 'Data quality', 'Activity'],
+    ['who_can_edit', 'Who can edit', 'Users'],
+] as const;
 type Tab = typeof TABS[number];
 
 const NEW_ENTRY: Record<Tab, { kind: DictionaryKind; label: string }> = {
@@ -295,35 +302,18 @@ export const MetricsNavigator: React.FC = () => {
             <div className="list-content">{list}</div>
             {dictionary?.configured && (
                 <nav className="DictionaryNav-pages">
-                    <Link
-                        to={`/${environment.name}/dictionary/certification/`}
-                        className={clsx('DictionaryNav-item', {
-                            selected: page === 'certification',
-                        })}
-                    >
-                        <Icon name="CheckCircle" size={14} />
-                        <span className="DictionaryNav-name">
-                            Certification
-                        </span>
-                    </Link>
-                    <Link
-                        to={`/${environment.name}/dictionary/quality/`}
-                        className={clsx('DictionaryNav-item', {
-                            selected: page === 'quality',
-                        })}
-                    >
-                        <Icon name="Activity" size={14} />
-                        <span className="DictionaryNav-name">Data quality</span>
-                    </Link>
-                    <Link
-                        to={`/${environment.name}/dictionary/who_can_edit/`}
-                        className={clsx('DictionaryNav-item', {
-                            selected: page === 'who_can_edit',
-                        })}
-                    >
-                        <Icon name="Users" size={14} />
-                        <span className="DictionaryNav-name">Who can edit</span>
-                    </Link>
+                    {PAGES.map(([key, name, icon]) => (
+                        <Link
+                            key={key}
+                            to={`/${environment.name}/dictionary/${key}/`}
+                            className={clsx('DictionaryNav-item', {
+                                selected: page === key,
+                            })}
+                        >
+                            <Icon name={icon} size={14} />
+                            <span className="DictionaryNav-name">{name}</span>
+                        </Link>
+                    ))}
                 </nav>
             )}
             {adding && (

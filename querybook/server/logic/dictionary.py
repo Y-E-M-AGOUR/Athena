@@ -86,7 +86,7 @@ def require_store(environment_id, session=None):
     return store
 
 
-def _parse_datetime(value):
+def parse_datetime(value):
     """Naive UTC, which is what the API sends."""
     if not value:
         return None
@@ -106,7 +106,7 @@ def _entry(kind, row):
         "id": row[id_column],
         **{name: row[column] for name, column in FIELDS[kind].items()},
         "version": as_version(row),
-        "updated_at": _parse_datetime(row["updated_at"]),
+        "updated_at": parse_datetime(row["updated_at"]),
     }
 
 
@@ -216,7 +216,7 @@ def get_metric_changes(environment_id, metric_id, session=None):
         {
             "id": row["id"],
             "changed_by": row["changed_by_label"] or row["changed_by"],
-            "created_at": _parse_datetime(row["changed_at"]),
+            "created_at": parse_datetime(row["changed_at"]),
             "changes": _describe_change(row),
             "status": (row["new_value"] or {}).get("status"),
         }
@@ -239,7 +239,7 @@ def get_metric_detail(environment_id, metric_id, session=None):
                 **{name: measure.get(name) for name in MEASURE_FIELDS},
                 **{name: bool(measure.get(name)) for name in MEASURE_FLAGS},
                 "last_result": measure.get("last_result"),
-                "last_validated_at": _parse_datetime(measure.get("last_validated_at")),
+                "last_validated_at": parse_datetime(measure.get("last_validated_at")),
                 "runs": runs.get(measure["key"], 0),
             }
             for measure in row["cuts"] or []

@@ -25,6 +25,7 @@ from . import dictionary
 from . import edit_map
 from . import certification
 from . import quality
+from . import home
 
 # Keep this at the end of imports to make sure the plugin APIs override the default ones
 try:
@@ -61,3 +62,4 @@ dictionary
 edit_map
 certification
 quality
+home
