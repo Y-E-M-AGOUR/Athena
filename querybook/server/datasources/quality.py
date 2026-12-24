@@ -1,4 +1,5 @@
 from app.datasource import admin_only, api_assert, register
+from const.db import description_length, name_length
 from datasources.dictionary import get_editor_name, in_environment
 from datasources.edit_map import get_person
 from logic import quality as logic
@@ -40,10 +41,17 @@ def _verify_values(values, is_new=False):
     )
 
 
-def _verify_fix(key_value, changes, reason):
+def _verify_reason(reason):
     api_assert(_is_text(reason), "The reason must be text")
+    api_assert(len(reason or "") <= description_length, "The reason is too long")
+
+
+def _verify_fix(key_value, changes, reason):
+    _verify_reason(reason)
     api_assert(
-        isinstance(key_value, (str, int)) and not isinstance(key_value, bool),
+        isinstance(key_value, (str, int))
+        and not isinstance(key_value, bool)
+        and len(str(key_value)) <= name_length,
         "Say which record to fix",
     )
     api_assert(
@@ -122,8 +130,15 @@ def preview_record_fix(environment_id, check_id, key_value, changes=None, reason
 @register("/quality/check/<int:check_id>/fix/", methods=["POST"])
 @admin_only
 @in_environment
-def save_record_fix(environment_id, check_id, key_value, changes, reason=None):
+def save_record_fix(
+    environment_id, check_id, key_value, changes, reason=None, seen=None
+):
     _verify_fix(key_value, changes, reason)
+    api_assert(
+        seen is None
+        or (isinstance(seen, dict) and all(_is_text(value) for value in seen.values())),
+        "The values you saw must be text",
+    )
     edits = logic.save_fix(
         environment_id,
         check_id,
@@ -132,6 +147,7 @@ def save_record_fix(environment_id, check_id, key_value, changes, reason=None):
         reason,
         get_editor_name(),
         get_person(),
+        seen=seen,
     )
     # The record should now pass, so look again
     return {
@@ -149,7 +165,10 @@ def get_record_edits(environment_id):
 @register("/quality/edit/<int:edit_id>/undo/", methods=["POST"])
 @admin_only
 @in_environment
-def undo_record_edit(environment_id, edit_id):
-    edit = logic.undo_edit(environment_id, edit_id, get_editor_name(), get_person())
+def undo_record_edit(environment_id, edit_id, reason=None):
+    _verify_reason(reason)
+    edit = logic.undo_edit(
+        environment_id, edit_id, reason, get_editor_name(), get_person()
+    )
     logic.rerun_check(environment_id, edit["check_id"], get_editor_name())
     return edit

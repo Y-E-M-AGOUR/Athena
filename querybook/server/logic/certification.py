@@ -4,6 +4,9 @@ a file, and each measure is compared with it."""
 
 import re
 
+import sqlparse
+from sqlparse import tokens
+
 from app.db import with_session
 from const.db import now
 from lib.dictionary_store import DictionaryError
@@ -16,8 +19,23 @@ class CertificationError(DictionaryError):
 
 
 def _normalize(sql_query):
-    """SQL without the differences that don't change what it does."""
-    return " ".join((sql_query or "").split()).rstrip("; ")
+    """SQL without the differences that don't change what it does: spacing
+    and line breaks outside quotes and comments. A comment keeps its line
+    end, so joining lines can't hide the SQL that follows it."""
+    parts = []
+    for statement in sqlparse.parse(sql_query or ""):
+        for token in statement.flatten():
+            if token.ttype in tokens.Comment.Single:
+                parts.append(token.value.rstrip() + "\n")
+            elif token.ttype in tokens.Comment or token.ttype in tokens.String:
+                parts.append(token.value)
+            elif token.ttype in tokens.Whitespace:
+                if parts and not parts[-1].endswith((" ", "\n")):
+                    parts.append(" ")
+            else:
+                # Keywords such as GROUP BY come as one piece, spaces included
+                parts.append(" ".join(token.value.split()))
+    return "".join(parts).strip().rstrip("; \n")
 
 
 # Claude Data writes a filter into its SQL as {{name}}
@@ -77,9 +95,8 @@ def _describe(measure, sign_off, claude_query):
         "state": state,
         "certified_by": sign_off.certified_by if sign_off else None,
         "certified_at": sign_off.certified_at if sign_off else None,
-        "certified_sql": (
-            sign_off.sql_query if sign_off and state == "needs_review" else None
-        ),
+        # The SQL as it was signed off
+        "certified_sql": sign_off.sql_query if sign_off else None,
         "match": match,
         "claude_query": (
             {

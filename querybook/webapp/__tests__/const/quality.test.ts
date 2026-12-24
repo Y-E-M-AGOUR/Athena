@@ -58,7 +58,8 @@ describe('summarize', () => {
         expect(summary).toEqual({
             flagged: 12,
             failing: 2,
-            notRun: 2,
+            notRun: 1,
+            failed: 1,
             passing: 0.975,
         });
     });
@@ -143,6 +144,12 @@ describe('getSlackMessage', () => {
         );
         expect(getSlackMessage(check({}), link)).toContain(
             'It has not run yet.'
+        );
+        expect(getSlackMessage(check({}, 3, 10, 'refused'), link)).toContain(
+            "Its last run couldn't finish."
+        );
+        expect(getSlackMessage(check({}, 1204, 30000), link)).toContain(
+            'Flagged: 1,204 of 30,000 records.'
         );
     });
 });

@@ -9,3 +9,12 @@ dist
 
 # virtual env used for development
 .virtualenv
+
+# Athena: private settings and credentials never go into an image
+.athena.env*
+private
+*.pem
+*.key
+*service-account*.json
+*credentials*.json
+*client_secret*.json

@@ -1,4 +1,9 @@
 .ConfirmationMessage {
+    // The dialog takes focus so Enter confirms; it isn't a control, so no ring.
+    &[tabindex]:not([tabindex='-1']):focus-visible {
+        outline: none;
+    }
+
     .confirmation-message {
         font-size: var(--text-size);
     }

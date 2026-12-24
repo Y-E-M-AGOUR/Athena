@@ -180,6 +180,11 @@ export function describeChange(
     }
 }
 
+// A number with its noun: "1 check", "1,204 records"
+export function countOf(n: number, noun: string, plural = `${noun}s`) {
+    return `${n.toLocaleString()} ${n === 1 ? noun : plural}`;
+}
+
 // How long ago, in words. A clock a little ahead of the server's never
 // reads as the future.
 export function ago(time: number) {

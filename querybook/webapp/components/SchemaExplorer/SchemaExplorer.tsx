@@ -385,6 +385,7 @@ export const SchemaExplorer: React.FC<IProps> = ({
                 )}
                 {selected && (
                     <TableDrawer
+                        key={selected.id}
                         table={selected}
                         index={index}
                         color={schemaColor(schemas, selected.schema)}

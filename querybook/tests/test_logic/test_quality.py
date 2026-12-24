@@ -1,3 +1,4 @@
+import json
 import uuid
 
 import pytest
@@ -5,7 +6,7 @@ import sqlalchemy as sa
 
 from app.db import DBSession
 from lib.dictionary_store import DictionaryError, DictionaryViewOnly
-from lib.record_store import RecordConflict
+from lib.record_store import RecordConflict, RecordStore, get_record_store
 from logic import edit_map as edit_map_logic
 from logic import quality as logic
 from models.quality import QualityCheckRun
@@ -81,6 +82,12 @@ class Records:
         )
 
     def add_check(self, **values):
+        """A check, and the run that lists what it flags."""
+        check_id = self.create_check(**values)
+        logic.run_check(self.environment_id, check_id, "Ana Diaz")
+        return check_id
+
+    def create_check(self, **values):
         return logic.create_check(
             self.environment_id,
             {
@@ -130,7 +137,7 @@ def _fix(records, check_id, key_value=2, changes=None, reason=None, person=ANA):
 
 
 def test_a_run_keeps_the_flagged_records_and_the_counts(records):
-    check_id = records.add_check()
+    check_id = records.create_check()
 
     run = logic.run_check(records.environment_id, check_id, "Ana Diaz")
 
@@ -142,7 +149,7 @@ def test_a_run_keeps_the_flagged_records_and_the_counts(records):
 
 def test_only_the_latest_run_keeps_its_records(records, monkeypatch):
     monkeypatch.setattr(logic, "ROW_LIMIT", 1)
-    check_id = records.add_check()
+    check_id = records.create_check()
 
     logic.run_check(records.environment_id, check_id, "Ana Diaz")
     logic.run_check(records.environment_id, check_id, "Ben")
@@ -166,12 +173,10 @@ def test_only_the_latest_run_keeps_its_records(records, monkeypatch):
     [
         ({"sql_query": "select nothing from nowhere"}, "refused the query"),
         ({"total_sql": "select 'many'"}, "must return one number"),
-        ({"sql_query": "update {table} set status = 'gone'"}, "refused the query"),
     ],
 )
 def test_a_query_that_fails_is_recorded_and_changes_nothing(records, values, error):
-    values = {name: sql.format(table=records.table) for name, sql in values.items()}
-    check_id = records.add_check(**values)
+    check_id = records.create_check(**values)
 
     run = logic.run_check(records.environment_id, check_id, "Ana Diaz")
 
@@ -181,7 +186,7 @@ def test_a_query_that_fails_is_recorded_and_changes_nothing(records, values, err
 
 
 def test_a_query_may_use_percent_signs_and_colons(records):
-    check_id = records.add_check(
+    check_id = records.create_check(
         sql_query=f"select id from {records.table} "
         "where name like 'B%' and ':name' = ':name';",
         total_sql=None,
@@ -192,9 +197,54 @@ def test_a_query_may_use_percent_signs_and_colons(records):
     assert (run["rows"], run["total_count"], run["error"]) == ([[2]], None, None)
 
 
+def test_a_stored_query_runs_only_as_one_statement_that_reads(records):
+    """A check saved before this was checked, or changed in the database."""
+    store = get_record_store({"connection_string": records.url})
+
+    for sql_query in (
+        f"commit; update {records.table} set status = 'gone'; select 1",
+        f"select 1; delete from {records.table}",
+        f"delete from {records.table}",
+    ):
+        with pytest.raises(DictionaryError, match="A check's query must"):
+            store.select(sql_query, 5)
+
+    assert records.value(1, "status") == "active"
+
+
+def test_a_comment_on_the_last_line_and_odd_numbers_are_fine(records):
+    check_id = records.create_check(
+        sql_query=f"select id, 9e999 as score from {records.table} -- everyone",
+        total_sql=None,
+    )
+
+    run = logic.run_check(records.environment_id, check_id, "Ana Diaz")
+
+    assert (run["error"], run["failing_count"]) == (None, 4)
+    json.dumps(run["rows"], allow_nan=False)
+
+
+def test_one_check_that_blows_up_does_not_stop_the_rest(records, monkeypatch):
+    records.create_check(name="Broken", sql_query="select 'boom'")
+    records.create_check(name="Everyone", sql_query=f"select id from {records.table}")
+    select = RecordStore.select
+
+    def explode(store, sql_query, limit):
+        if "boom" in sql_query:
+            raise RuntimeError("The driver fell over")
+        return select(store, sql_query, limit)
+
+    monkeypatch.setattr(RecordStore, "select", explode)
+
+    logic.run_all_checks()
+
+    checks = logic.get_checks(records.environment_id)["checks"]
+    assert [len(check["runs"]) for check in checks] == [0, 1]
+
+
 def test_the_schedule_runs_every_check(records):
-    records.add_check()
-    records.add_check(name="Everyone", sql_query=f"select id from {records.table}")
+    records.create_check()
+    records.create_check(name="Everyone", sql_query=f"select id from {records.table}")
     schedule = schedule_logic.get_task_schedule_by_name(logic.SCHEDULE_NAME)
 
     assert logic.run_all_checks() >= 2
@@ -207,7 +257,7 @@ def test_the_schedule_runs_every_check(records):
 
 def test_an_import_adds_only_the_checks_that_are_new(records):
     check = {"name": "Everyone", "severity": "info", "sql_query": "select 1"}
-    records.add_check()
+    records.create_check()
 
     first = logic.import_checks(
         records.environment_id, [check, {**check, "name": "Left with no leave date"}]
@@ -231,13 +281,16 @@ def test_an_import_adds_only_the_checks_that_are_new(records):
         ({"fix_key": None}, "fill in its table"),
         ({"fix_columns": [" "]}, "fill in its table"),
         ({"key": "Left with no leave date"}, "already a check"),
+        ({"sql_query": "update enrollment set status = 'gone'"}, "start with SELECT"),
+        ({"sql_query": "select 1; update enrollment set id = 0"}, "one statement"),
+        ({"total_sql": "commit; delete from enrollment; select 1"}, "one statement"),
     ],
 )
 def test_a_check_that_cannot_work_is_refused(records, values, problem):
-    records.add_check()
+    records.create_check()
 
-    with pytest.raises(logic.QualityError, match=problem):
-        records.add_check(name="Another", **values)
+    with pytest.raises(DictionaryError, match=problem):
+        records.create_check(name="Another", **values)
 
     assert len(logic.get_checks(records.environment_id)["checks"]) == 1
 
@@ -285,13 +338,13 @@ def test_a_fix_is_saved_logged_and_can_be_undone(records):
     run = logic.run_check(records.environment_id, check_id, "Ana Diaz")
     assert run["rows"] == [[3, "Cy"]]
 
-    undone = logic.undo_edit(records.environment_id, edit["id"], "Ben", ANA)
+    undone = logic.undo_edit(records.environment_id, edit["id"], None, "Ben", ANA)
 
     assert records.value(2) is None
     assert undone["undone_by"] == "Ben" and undone["undone_at"] is not None
     assert logic.get_edits(records.environment_id) == [undone]
     with pytest.raises(logic.QualityError, match="already undone"):
-        logic.undo_edit(records.environment_id, edit["id"], "Ben", ANA)
+        logic.undo_edit(records.environment_id, edit["id"], None, "Ben", ANA)
 
 
 def test_several_fields_are_saved_together(records):
@@ -334,12 +387,49 @@ def test_a_fix_the_rules_refuse_saves_nothing(
     assert logic.get_edits(records.environment_id) == []
 
 
-def test_a_fix_needs_exactly_one_record(records):
+def test_a_fix_is_only_for_a_record_the_latest_run_lists(records):
+    """Di has a leave date, so the check never flagged her."""
     check_id = records.add_check()
 
-    with pytest.raises(DictionaryError, match="has 0 records"):
-        _fix(records, check_id, key_value=99)
+    with pytest.raises(logic.QualityError, match="doesn't list this record"):
+        _fix(records, check_id, key_value=4, changes={"left_on": "2026-02-10"})
+    with pytest.raises(logic.QualityError, match="doesn't list this record"):
+        logic.preview_fix(records.environment_id, check_id, 4, {}, None, ANA)
 
+    assert str(records.value(4)) == "2026-03-01"
+    assert logic.get_edits(records.environment_id) == []
+
+
+def test_a_fix_needs_exactly_one_record(records):
+    check_id = records.add_check()
+    records.engine.execute(sa.text(f"delete from {records.table} where id = 2"))
+
+    with pytest.raises(DictionaryError, match="has 0 records"):
+        _fix(records, check_id)
+
+    assert logic.get_edits(records.environment_id) == []
+
+
+def test_a_value_changed_since_the_record_was_opened_is_not_overwritten(records):
+    check_id = records.add_check()
+    seen = {"left_on": None}
+    records.engine.execute(
+        sa.text(f"update {records.table} set left_on = '2026-05-05' where id = 2")
+    )
+
+    with pytest.raises(RecordConflict, match="left_on changed"):
+        logic.save_fix(
+            records.environment_id,
+            check_id,
+            2,
+            {"left_on": "2026-02-10"},
+            None,
+            "Ana Diaz",
+            ANA,
+            seen=seen,
+        )
+
+    assert str(records.value(2)) == "2026-05-05"
     assert logic.get_edits(records.environment_id) == []
 
 
@@ -351,7 +441,7 @@ def test_a_value_changed_meanwhile_is_not_overwritten(records):
     )
 
     with pytest.raises(RecordConflict, match="left_on changed"):
-        logic.undo_edit(records.environment_id, edit["id"], "Ben", ANA)
+        logic.undo_edit(records.environment_id, edit["id"], None, "Ben", ANA)
 
     assert str(records.value(2)) == "2026-05-05"
     assert logic.get_edits(records.environment_id)[0]["undone_at"] is None
@@ -362,9 +452,29 @@ def test_an_undo_follows_the_rules_too(records):
     (edit,) = _fix(records, check_id)
 
     with pytest.raises(logic.QualityError, match="Nothing was undone"):
-        logic.undo_edit(records.environment_id, edit["id"], "Ben", ["ben@example.org"])
+        logic.undo_edit(
+            records.environment_id, edit["id"], None, "Ben", ["ben@example.org"]
+        )
 
     assert str(records.value(2)) == "2026-02-10"
+
+
+def test_an_undo_needs_its_own_reason_where_a_rule_asks_for_one(records):
+    check_id = records.add_check()
+    (edit,) = _fix(
+        records, check_id, changes={"status": "finished"}, reason="Finished after all"
+    )
+
+    with pytest.raises(logic.QualityError, match="Give a reason"):
+        logic.undo_edit(records.environment_id, edit["id"], " ", "Ben", ANA)
+    assert records.value(2, "status") == "finished"
+
+    undone = logic.undo_edit(
+        records.environment_id, edit["id"], "Signed off by mistake", "Ben", ANA
+    )
+
+    assert records.value(2, "status") == "left"
+    assert undone["undone_reason"] == "Signed off by mistake"
 
 
 @pytest.mark.skipif(not POSTGRES_URL, reason="no test Postgres")

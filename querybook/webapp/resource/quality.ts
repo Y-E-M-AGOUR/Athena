@@ -65,7 +65,9 @@ export const QualityResource = {
         checkId: number,
         keyValue: RecordValue,
         changes: Record<string, string>,
-        reason: string
+        reason: string,
+        // What each changed field held when the record was opened
+        seen: Record<string, string | null>
     ) =>
         ds.save<{ edits: IRecordEdit[]; run: IQualityRun }>(
             `/quality/check/${checkId}/fix/`,
@@ -74,14 +76,16 @@ export const QualityResource = {
                 key_value: keyValue,
                 changes,
                 reason,
+                seen,
             }
         ),
     getEdits: (environmentId: number) =>
         ds.fetch<IRecordEdit[]>('/quality/edits/', {
             environment_id: environmentId,
         }),
-    undo: (environmentId: number, editId: number) =>
+    undo: (environmentId: number, editId: number, reason: string) =>
         ds.save<IRecordEdit>(`/quality/edit/${editId}/undo/`, {
             environment_id: environmentId,
+            reason,
         }),
 };

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 import { Button } from 'ui/Button/Button';
 
-export const MAX_QUESTION = 500;
+const MAX_QUESTION = 500;
 
 // The question box, on the home page and on Ask Claude's own page.
 export const AskBox: React.FC<{

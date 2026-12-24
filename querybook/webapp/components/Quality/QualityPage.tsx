@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 
 import { ImportButton } from 'components/Dictionary/ImportButton';
 import { useCanEdit } from 'components/Dictionary/useDictionary';
-import { ago } from 'const/dictionary';
+import { ago, countOf } from 'const/dictionary';
 import {
     formatShare,
     groupByMetric,
@@ -45,7 +45,6 @@ const TABS = [
 ];
 const SEVERITIES = Object.keys(SEVERITY_LABELS) as QualitySeverity[];
 
-// How long ago, never "in a few seconds" when the server's clock is ahead
 const Stat: React.FC<{ value: React.ReactNode; label: string }> = ({
     value,
     label,
@@ -79,20 +78,40 @@ const FixLog: React.FC<{
         );
     }
 
-    const undo = (edit: IRecordEdit) =>
+    const undo = (edit: IRecordEdit) => {
+        let reason = '';
         sendConfirm({
             header: 'Undo this fix?',
-            message: `${edit.column_name} goes back to ${showValue(
-                edit.old_value
-            )}. The rules in Who can edit apply to this too.`,
+            message: (
+                <div className="DictionaryForm">
+                    <p>
+                        {edit.column_name} goes back to{' '}
+                        {showValue(edit.old_value)}. The rules in Who can edit
+                        apply to this too.
+                    </p>
+                    <div className="DictionaryField">
+                        <label htmlFor="undo-reason">
+                            Reason, if a rule asks for one
+                        </label>
+                        <input
+                            id="undo-reason"
+                            maxLength={5000}
+                            onChange={(event) => {
+                                reason = event.target.value;
+                            }}
+                        />
+                    </div>
+                </div>
+            ),
             confirmText: 'Undo',
             onConfirm: async () => {
-                await QualityResource.undo(environmentId, edit.id);
+                await QualityResource.undo(environmentId, edit.id, reason);
                 toast.success('Undone.');
                 forceFetch();
                 onUndone();
             },
         });
+    };
 
     return (
         <div className="DictionaryTable Quality-log">
@@ -140,6 +159,8 @@ const FixLog: React.FC<{
                                     <span className="DictionaryFaint">
                                         Undone by {edit.undone_by},{' '}
                                         {generateFormattedDate(edit.undone_at)}
+                                        {edit.undone_reason &&
+                                            `: ${edit.undone_reason}`}
                                     </span>
                                 ) : (
                                     canEdit && (
@@ -171,7 +192,10 @@ export const QualityPage: React.FC = () => {
     const canEdit = useCanEdit();
     const [tab, setTab] = useState('checks');
     const [severity, setSeverity] = useState<QualitySeverity>(null);
-    const [metric, setMetric] = useState<string>(null);
+    // A link from a metric's page shows that metric's checks
+    const [pickedMetric, setMetric] = useState<string>(
+        () => getQueryString().metric ?? null
+    );
     const [query, setQuery] = useState('');
     // A link from a team's message opens its check
     const [openId, setOpenId] = useState<number>(
@@ -196,6 +220,10 @@ export const QualityPage: React.FC = () => {
     const { checks } = data;
     const summary = summarize(checks);
     const groups = groupByMetric(checks);
+    // A metric from a link that no check names any more filters nothing
+    const metric = groups.some((group) => group.name === pickedMetric)
+        ? pickedMetric
+        : null;
     const lastRun = Math.max(0, ...checks.map((c) => c.runs[0]?.run_at ?? 0));
     const q = query.trim().toLowerCase();
     const shown = checks.filter(
@@ -218,9 +246,10 @@ export const QualityPage: React.FC = () => {
         );
         toast.success(
             imported.count
-                ? `Added ${imported.count} ${
-                      imported.count === 1 ? 'check' : 'checks'
-                  }. Run them to see what they find.`
+                ? `Added ${countOf(
+                      imported.count,
+                      'check'
+                  )}. Run them to see what they find.`
                 : 'Every check in that file is already here.'
         );
         forceFetch();
@@ -242,10 +271,13 @@ export const QualityPage: React.FC = () => {
         setRunningAll(false);
         if (failed) {
             toast.error(
-                `${failed} of ${checks.length} checks couldn't run. Open one to see why.`
+                `${failed} of ${countOf(
+                    checks.length,
+                    'check'
+                )} couldn't run. Open one to see why.`
             );
         } else {
-            toast.success(`Ran ${checks.length} checks.`);
+            toast.success(`Ran ${countOf(checks.length, 'check')}.`);
         }
         forceFetch();
     };
@@ -303,15 +335,23 @@ export const QualityPage: React.FC = () => {
                         />
                         <Stat
                             value={`${summary.failing} of ${checks.length}`}
-                            label="checks found a problem"
+                            label={
+                                checks.length === 1
+                                    ? 'check found a problem'
+                                    : 'checks found a problem'
+                            }
                         />
                         <Stat
                             value={lastRun ? ago(lastRun) : 'Never'}
-                            label={
-                                summary.notRun
-                                    ? `last run, ${summary.notRun} not run yet`
-                                    : 'last run'
-                            }
+                            label={[
+                                'last run',
+                                summary.failed &&
+                                    `${summary.failed} couldn't run`,
+                                summary.notRun &&
+                                    `${summary.notRun} not run yet`,
+                            ]
+                                .filter(Boolean)
+                                .join(', ')}
                         />
                     </div>
                 )}

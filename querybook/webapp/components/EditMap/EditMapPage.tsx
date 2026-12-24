@@ -18,6 +18,7 @@ import {
     IEditRule,
     RULE_KIND_LABELS,
 } from 'const/editMap';
+import { countOf } from 'const/dictionary';
 import { useBrowserTitle } from 'hooks/useBrowserTitle';
 import { useResource } from 'hooks/useResource';
 import { formatError } from 'lib/utils/error';
@@ -45,10 +46,6 @@ interface IEditing {
     kind: EditMapKind;
     entry?: EditMapEntry;
     initialValues?: EditMapValues;
-}
-
-function count(n: number, noun: string) {
-    return `${n} ${noun}${n === 1 ? '' : 's'}`;
 }
 
 export const EditStatusPill: React.FC<{ status: EditStatus }> = ({
@@ -509,10 +506,10 @@ export const EditMapPage: React.FC = () => {
             content
         );
         toast.success(
-            `Added ${count(data.teams, 'team')}, ${count(
+            `Added ${countOf(data.teams, 'team')}, ${countOf(
                 data.fields,
                 'field'
-            )} and ${count(data.rules, 'rule')}.`
+            )} and ${countOf(data.rules, 'rule')}.`
         );
         forceFetch();
     };

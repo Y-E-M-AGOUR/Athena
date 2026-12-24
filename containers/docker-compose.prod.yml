@@ -6,6 +6,10 @@ services:
         # tty: true
         # stdin_open: true
         network_mode: 'host'
+        # Athena: private settings (database, secret key, sign-in), kept out of git
+        env_file:
+            - path: ../.athena.env
+              required: false
         environment:
             PORT: ${PORT}
         volumes:

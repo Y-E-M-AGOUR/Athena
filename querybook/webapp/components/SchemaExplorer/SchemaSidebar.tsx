@@ -2,6 +2,7 @@ import React from 'react';
 import toast from 'react-hot-toast';
 import { useSelector } from 'react-redux';
 
+import { countOf } from 'const/dictionary';
 import { IQueryMetastore } from 'const/metastore';
 import { ISchemaGraph, ISearchHit, qualifiedName } from 'const/schemaGraph';
 import history from 'lib/router-history';
@@ -155,7 +156,10 @@ export const SchemaSidebar: React.FC<IProps> = ({
                                                           ? ' …'
                                                           : ''
                                                   }`
-                                                : `${table.columns.length} columns`}
+                                                : countOf(
+                                                      table.columns.length,
+                                                      'column'
+                                                  )}
                                         </span>
                                     </button>
                                 </li>

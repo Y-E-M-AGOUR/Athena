@@ -8,7 +8,7 @@ from app.db import with_session
 from const.db import description_length, now
 from lib.dictionary_store import DictionaryError, DictionaryUnavailable
 from lib.logger import get_logger
-from lib.record_store import get_record_store
+from lib.record_store import RecordConflict, as_one_select, get_record_store
 from logic import admin as admin_logic
 from logic import edit_map as edit_map_logic
 from logic import schedule as schedule_logic
@@ -125,6 +125,9 @@ def _apply(check, values, session):
         column.strip() for column in check.fix_columns or [] if column.strip()
     ]
     check.key = _key({"key": check.key, "name": check.name})
+    for sql_query in (check.sql_query, check.total_sql):
+        if sql_query:
+            as_one_select(sql_query)
     fix = (check.fix_table, check.fix_key, check.fix_columns)
     if any(fix) and not all(fix):
         raise QualityError(
@@ -252,9 +255,19 @@ def run_all_checks(session=None):
         except DictionaryError as error:
             LOG.warning("Environment %s: %s", environment_id, error)
             continue
-        for check in _checks(environment_id, session).all():
-            _run(check, records, SCHEDULED_BY, session)
-            count += 1
+        for check_id in [check.id for check in _checks(environment_id, session)]:
+            # One check that can't be stored shouldn't stop the rest
+            try:
+                _run(
+                    _get(environment_id, check_id, session),
+                    records,
+                    SCHEDULED_BY,
+                    session,
+                )
+                count += 1
+            except Exception as error:
+                session.rollback()
+                LOG.error("Check %s could not run: %s", check_id, type(error).__name__)
     return count
 
 
@@ -267,6 +280,21 @@ def _as_new_values(changes):
         column: None if value is None or str(value).strip() == "" else str(value)
         for column, value in changes.items()
     }
+
+
+def _require_flagged(check, key_value):
+    """A fix is for a record the check's latest run lists, not for any
+    record in the table."""
+    run = check.runs.first()
+    columns = (run.columns if run else None) or []
+    flagged = check.fix_key in columns and any(
+        str(row[columns.index(check.fix_key)]) == str(key_value)
+        for row in run.rows or []
+    )
+    if not flagged:
+        raise QualityError(
+            "This check's latest run doesn't list this record. Run it again."
+        )
 
 
 @with_session
@@ -283,6 +311,7 @@ def preview_fix(
     if unknown:
         raise QualityError(f"This check can't change {', '.join(unknown)}.")
     changes = _as_new_values(changes)
+    _require_flagged(check, key_value)
 
     records = _records(environment_id, session)
     current = records.get_values(
@@ -321,9 +350,18 @@ def preview_fix(
 
 @with_session
 def save_fix(
-    environment_id, check_id, key_value, changes, reason, actor, person, session=None
+    environment_id,
+    check_id,
+    key_value,
+    changes,
+    reason,
+    actor,
+    person,
+    seen=None,
+    session=None,
 ):
-    """Save a fix right away and log each field it changed."""
+    """Save a fix right away and log each field it changed. `seen` is what
+    each field held when the person opened the record."""
     check = _get(environment_id, check_id, session)
     preview = preview_fix(
         environment_id, check_id, key_value, changes, reason, person, session=session
@@ -334,15 +372,18 @@ def save_fix(
     problems = [problem for field in changed for problem in field["problems"]]
     if problems:
         raise QualityError("Nothing was saved. " + " ".join(dict.fromkeys(problems)))
+    moved = [
+        field["column"]
+        for field in changed
+        if field["column"] in (seen or {})
+        and seen[field["column"]] != field["old_value"]
+    ]
+    if moved:
+        raise RecordConflict(
+            f"Nothing was saved. {', '.join(moved)} changed after you opened "
+            "this record. Open it again."
+        )
 
-    saved = _records(environment_id, session).set_values(
-        check.fix_table,
-        check.fix_key,
-        key_value,
-        {field["column"]: field["new_value"] for field in changed},
-        expected={field["column"]: field["old_value"] for field in changed},
-        actor=actor,
-    )
     edits = [
         RecordEdit(
             environment_id=environment_id,
@@ -353,14 +394,30 @@ def save_fix(
             key_value=str(key_value),
             column_name=field["column"],
             old_value=field["old_value"],
-            # As the database holds it, which is what an undo looks for
-            new_value=saved[field["column"]],
+            new_value=field["new_value"],
             reason=_clean(reason),
             edited_by=actor,
         )
         for field in changed
     ]
     session.add_all(edits)
+    # The log is written first, so a record never changes without it
+    session.flush()
+    try:
+        saved = _records(environment_id, session).set_values(
+            check.fix_table,
+            check.fix_key,
+            key_value,
+            {field["column"]: field["new_value"] for field in changed},
+            expected={field["column"]: field["old_value"] for field in changed},
+            actor=actor,
+        )
+    except Exception:
+        session.rollback()
+        raise
+    for edit in edits:
+        # As the database holds it, which is what an undo looks for
+        edit.new_value = saved[edit.column_name]
     session.commit()
     return [edit.to_dict() for edit in edits]
 
@@ -378,8 +435,9 @@ def get_edits(environment_id, session=None):
 
 
 @with_session
-def undo_edit(environment_id, edit_id, actor, person, session=None):
-    """Put a fixed field back as it was. The rules apply to this too."""
+def undo_edit(environment_id, edit_id, reason, actor, person, session=None):
+    """Put a fixed field back as it was. The rules apply to this too, so an
+    undo may need a reason of its own."""
     edit = (
         session.query(RecordEdit)
         .filter_by(environment_id=environment_id, id=edit_id)
@@ -394,22 +452,27 @@ def undo_edit(environment_id, edit_id, actor, person, session=None):
         edit.table_name,
         edit.column_name,
         value=edit.old_value,
-        reason=f"Undo: {edit.reason or 'no reason given'}",
+        reason=reason,
         person=person,
         session=session,
     )
     if not verdict["allowed"]:
         raise QualityError("Nothing was undone. " + " ".join(verdict["problems"]))
 
-    _records(environment_id, session).set_values(
-        edit.table_name,
-        edit.key_column,
-        edit.key_value,
-        {edit.column_name: edit.old_value},
-        expected={edit.column_name: edit.new_value},
-        actor=actor,
-    )
-    edit.undone_by, edit.undone_at = actor, now()
+    edit.undone_by, edit.undone_at, edit.undone_reason = actor, now(), _clean(reason)
+    session.flush()
+    try:
+        _records(environment_id, session).set_values(
+            edit.table_name,
+            edit.key_column,
+            edit.key_value,
+            {edit.column_name: edit.old_value},
+            expected={edit.column_name: edit.new_value},
+            actor=actor,
+        )
+    except Exception:
+        session.rollback()
+        raise
     session.commit()
     return edit.to_dict()
 

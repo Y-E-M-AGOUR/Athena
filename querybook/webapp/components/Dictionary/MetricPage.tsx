@@ -1,10 +1,13 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSelector } from 'react-redux';
 
 import { CertificationModal } from 'components/Certification/CertificationModal';
 import { useCertifications } from 'components/Certification/useCertifications';
+import { MetricQuality } from 'components/Quality/MetricQuality';
 import {
+    ago,
+    countOf,
     describeChange,
     IMeasure,
     IMetric,
@@ -13,7 +16,7 @@ import {
 import { useBrowserTitle } from 'hooks/useBrowserTitle';
 import history from 'lib/router-history';
 import { getQueryEngineId } from 'lib/utils';
-import { fromNow, generateFormattedDate } from 'lib/utils/datetime';
+import { generateFormattedDate } from 'lib/utils/datetime';
 import { formatError } from 'lib/utils/error';
 import { currentEnvironmentSelector } from 'redux/environment/selector';
 import { queryEngineSelector } from 'redux/queryEngine/selector';
@@ -44,6 +47,8 @@ function useOpenNotebook(metricId: number) {
             queryEngines.map(({ id }) => id)
         )
     );
+    // A second click while the first is still working would make two
+    const opening = useRef(false);
     return useCallback(async () => {
         if (defaultEngineId == null) {
             toast.error(
@@ -51,12 +56,22 @@ function useOpenNotebook(metricId: number) {
             );
             return;
         }
-        const { data } = await DictionaryResource.getNotebook(
-            environment.id,
-            metricId,
-            defaultEngineId
-        );
-        history.push(`/${environment.name}/datadoc/${data.data_doc_id}/`);
+        if (opening.current) {
+            return;
+        }
+        opening.current = true;
+        try {
+            const { data } = await DictionaryResource.getNotebook(
+                environment.id,
+                metricId,
+                defaultEngineId
+            );
+            history.push(`/${environment.name}/datadoc/${data.data_doc_id}/`);
+        } catch {
+            // The reason is already on screen
+        } finally {
+            opening.current = false;
+        }
     }, [metricId, defaultEngineId, environment.id, environment.name]);
 }
 
@@ -126,7 +141,7 @@ const ChangeLog: React.FC<{ metricId: number }> = ({ metricId }) => {
                         {more > 0 && <div>and {more} more</div>}
                         <span>
                             {entry.changed_by || 'Someone'} ·{' '}
-                            {fromNow(entry.created_at)}
+                            {ago(entry.created_at)}
                         </span>
                     </li>
                 );
@@ -157,7 +172,9 @@ const MetricAside: React.FC<{
                 <div className="DictionaryCard-big">{totalRuns}</div>
                 <div className="DictionaryFaint">
                     {metric.data_doc_id
-                        ? `runs across ${top.length} of ${measured.length} measures`
+                        ? `${totalRuns === 1 ? 'run' : 'runs'} across ${
+                              top.length
+                          } of ${countOf(measured.length, 'measure')}`
                         : 'Runs are counted once the notebook exists.'}
                 </div>
                 {top.length > 0 && (
@@ -298,6 +315,14 @@ const MetricView: React.FC<{
                     <div>
                         <label>Measures</label>
                         <span>{visible.length}</span>
+                    </div>
+                    <div>
+                        <label>Data quality</label>
+                        <MetricQuality
+                            environmentId={environment.id}
+                            envName={envName}
+                            metricName={metric.name}
+                        />
                     </div>
                     <div>
                         <label>Last edited</label>

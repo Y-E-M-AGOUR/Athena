@@ -118,7 +118,12 @@ faqs:
               Open Data quality at the bottom of the Metrics sidebar. Each check looks for one kind of problem and says which metric it affects and which team owns the fix. Open a check to see the records it flagged and its history. Checks run once a day. Click Message the team to copy a message for Slack with the counts and a link, and no records.
           </p>
           <p>
-              Admins can click Fix on a flagged record, type the new value and a reason, preview the change, and save it. The rules in Who can edit apply, admins included. Every fix is in the Fix log with who made it and why, and Undo puts the old value back.
+              Admins can click Fix on a flagged record, type the new value and a reason, preview the change, and save it. The rules in Who can edit apply, admins included. Every fix is in the Fix log with who made it and why, and Undo puts the old value back. If a rule asks for a reason, Undo asks for one too.
+          </p>
+    - q: 'How do I change how Athena and its charts look?'
+      a: |
+          <p>
+              Click the user icon at the bottom of the left sidebar and open Settings. Pick a theme on the General tab. The Charts tab sets chart colors, gridlines and text size.
           </p>
     - q: 'How do I join tables when I do not know how they connect?'
       a: |

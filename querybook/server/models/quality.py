@@ -143,6 +143,7 @@ class RecordEdit(Base, CRUDMixin):
     edited_at = sql.Column(sql.DateTime, nullable=False, default=now)
     undone_by = sql.Column(sql.String(length=name_length))
     undone_at = sql.Column(sql.DateTime)
+    undone_reason = sql.Column(sql.String(length=description_length))
 
     def to_dict(self):
         return {
@@ -160,4 +161,5 @@ class RecordEdit(Base, CRUDMixin):
             "edited_at": self.edited_at,
             "undone_by": self.undone_by,
             "undone_at": self.undone_at,
+            "undone_reason": self.undone_reason,
         }

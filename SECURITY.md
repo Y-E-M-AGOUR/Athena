@@ -1,9 +1,7 @@
 # Reporting Security Issues
 
-If you discover a security issue in this project, please report it using
-[Bugcrowd](https://bugcrowd.com/pinterest).
+If you find a security issue in Athena, report it privately with **Report a
+vulnerability** under this repository's Security tab, so a fix can be ready
+before the issue is public.
 
-This will allow us to assess the risk and make a fix available before we
-publish a public bug report.
-
-Thanks for helping us make our software safe for everyone!
+Issues in Querybook itself go to [Pinterest's Bugcrowd](https://bugcrowd.com/pinterest).

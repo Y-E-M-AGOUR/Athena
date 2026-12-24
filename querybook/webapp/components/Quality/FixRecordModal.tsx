@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
+import { ViewOnlyNote } from 'components/Dictionary/ViewOnlyNote';
 import {
     IFixPreview,
     IQualityCheck,
@@ -99,7 +100,12 @@ export const FixRecordModal: React.FC<{
                 check.id,
                 keyValue,
                 changes,
-                reason
+                reason,
+                Object.fromEntries(
+                    record.fields
+                        .filter((field) => field.column in changes)
+                        .map((field) => [field.column, field.old_value])
+                )
             );
             toast.success('Saved. The change is in the fix log.');
             onSaved();
@@ -118,13 +124,10 @@ export const FixRecordModal: React.FC<{
                     so it can be undone. The rules in Who can edit apply.
                 </p>
                 {!record.can_save && (
-                    <div className="DictionaryViewOnly">
-                        <Icon name="Lock" size={15} />
-                        <span>
-                            Athena has view-only access to this database, so
-                            fixes won't save yet.
-                        </span>
-                    </div>
+                    <ViewOnlyNote>
+                        Athena has view-only access to this database, so fixes
+                        won't save yet.
+                    </ViewOnlyNote>
                 )}
                 {record.fields.map((field) => (
                     <div className="DictionaryField" key={field.column}>

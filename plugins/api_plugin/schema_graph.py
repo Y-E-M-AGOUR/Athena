@@ -47,6 +47,7 @@ def refresh_schema_graph(metastore_id):
     from tasks_plugin.schema_graph import refresh_schema_graph as task
 
     with DBSession() as session:
+        verify_metastore_permission(metastore_id, session=session)
         api_assert(
             _reads_relationships(metastore_id, session),
             "This metastore's loader does not read relationships. "

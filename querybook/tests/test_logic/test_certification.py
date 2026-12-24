@@ -126,6 +126,29 @@ def test_a_change_in_spacing_alone_keeps_the_sign_off(environment_id):
 
 
 @pytest.mark.parametrize(
+    "signed,now",
+    [
+        # Joining the lines turns the filter into part of the comment
+        (
+            "select count(*) from people -- everyone\nwhere active",
+            "select count(*) from people -- everyone where active",
+        ),
+        ("select 'New  York'", "select 'New York'"),
+        ("select 1 /* a  note */", "select 1 /* a note */"),
+    ],
+)
+def test_a_change_inside_a_comment_or_quotes_asks_for_a_review(
+    environment_id, signed, now
+):
+    _edit_sql(environment_id, "placed", signed)
+    _certify(environment_id, "placed", signed)
+
+    _edit_sql(environment_id, "placed", now)
+
+    assert _measures(environment_id)["placed"]["state"] == "needs_review"
+
+
+@pytest.mark.parametrize(
     "key,sql_query,problem",
     [
         ("placed", "SELECT 2", "has changed"),

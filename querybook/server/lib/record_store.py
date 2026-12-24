@@ -7,6 +7,7 @@ records are view-only."""
 
 import datetime
 import json
+import math
 import re
 from typing import Optional
 
@@ -18,8 +19,10 @@ from lib.dictionary_store import (
     DictionaryUnavailable,
     DictionaryViewOnly,
     get_engine,
+    reply_within,
 )
 from lib.logger import get_logger
+from lib.query_analysis.statements import get_statement_ranges
 
 LOG = get_logger(__file__)
 
@@ -56,9 +59,32 @@ def as_text(value):
 
 
 def _as_json(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        # JSON has no NaN or Infinity
+        return str(value)
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     return as_text(value)
+
+
+def as_one_select(sql_query):
+    """A check's query, if it is one statement that reads. More than one
+    could end the read-only transaction and change records."""
+    sql_query = sql_query or ""
+    ranges = get_statement_ranges(sql_query)
+    if len(ranges) != 1:
+        raise DictionaryError("A check's query must be one statement.")
+    statement = sql_query[slice(*ranges[0])].strip()
+    if not re.match(r"(select|with)\b", statement, re.IGNORECASE):
+        raise DictionaryError("A check's query must start with SELECT or WITH.")
+    return statement
+
+
+def _kind(error):
+    """An error's type and database code. Its text can quote record values,
+    so it stays out of the log."""
+    cause = getattr(error, "orig", None) or error
+    return f"{type(cause).__name__} {getattr(cause, 'pgcode', None) or ''}".strip()
 
 
 def _table(table_name, column_names):
@@ -85,9 +111,11 @@ class RecordStore:
     def select(self, sql_query, limit):
         """Run a query that only reads. Returns its column names, up to
         `limit` rows, and how many rows it has in all."""
-        sql_query = _PARAMETER.sub(r"\\:\1", sql_query.strip().rstrip(";").strip())
+        sql_query = _PARAMETER.sub(r"\\:\1", as_one_select(sql_query))
         try:
-            with self._read_engine.connect() as conn:
+            with self._read_engine.connect() as conn, reply_within(
+                conn, QUERY_TIMEOUT_SECONDS + 5
+            ):
                 transaction = conn.begin()
                 try:
                     if conn.dialect.name == "postgresql":
@@ -103,13 +131,14 @@ class RecordStore:
                     rows = result.fetchmany(limit + 1)
                     count = len(rows)
                     if count > limit:
+                        # The new line ends a comment on the query's last line
                         count = conn.execute(
-                            sa.text(f"select count(*) from ({sql_query}) as flagged")
+                            sa.text(f"select count(*) from ({sql_query}\n) as flagged")
                         ).scalar()
                 finally:
                     transaction.rollback()
         except SQLAlchemyError as error:
-            LOG.warning("A query on the records failed: %s", error)
+            LOG.warning("A query on the records failed: %s", _kind(error))
             reason = str(getattr(error, "orig", None) or error).strip()
             raise DictionaryUnavailable(
                 f"The database refused the query: {reason.splitlines()[0]}"
@@ -130,7 +159,7 @@ class RecordStore:
             with self._read_engine.connect() as conn:
                 rows = conn.execute(query).mappings().all()
         except SQLAlchemyError as error:
-            LOG.error(error, exc_info=True)
+            LOG.error("Reading a record failed: %s", _kind(error))
             raise DictionaryUnavailable(
                 "Athena can't read this record right now."
             ) from error
@@ -171,7 +200,7 @@ class RecordStore:
                 saved = conn.execute(read).mappings().all()
                 return _only_record(saved, table_name, key_column, key_value)
         except SQLAlchemyError as error:
-            LOG.error(error, exc_info=True)
+            LOG.error("Changing a record failed: %s", _kind(error))
             reason = str(getattr(error, "orig", None) or error).strip()
             raise DictionaryError(
                 "Nothing was saved. The database refused the change: "

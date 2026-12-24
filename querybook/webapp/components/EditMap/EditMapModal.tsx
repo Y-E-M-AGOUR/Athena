@@ -222,6 +222,17 @@ export const EditMapModal: React.FC<IProps> = ({
             toast.error(`Fill in the ${missing.label.toLowerCase()}.`);
             return;
         }
+        const noValues = shown.find(
+            ({ name, type }) =>
+                type === 'reason' &&
+                reasonMode === 'values' &&
+                toList(values[name]).length === 0
+        );
+        if (noValues) {
+            // An empty list would mean every change needs a reason
+            toast.error('List at least one value that needs a reason.');
+            return;
+        }
         const toSave: EditMapValues = {};
         shown.forEach(({ name, type }) => {
             if (type === 'reason') {

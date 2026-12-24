@@ -17,7 +17,7 @@ From Querybook, Athena inherits a SQL editor with autocompletion, notebook-style
 Early and running locally. Today Athena has:
 
 -   Google sign-in restricted to one Google Workspace domain ([`plugins/auth_plugin/athena_google_auth.py`](plugins/auth_plugin/athena_google_auth.py))
--   A read-only connection to Pursuit's Postgres database (configured in the admin UI, never in the repo)
+-   A connection to Pursuit's Postgres database. Queries use a read-only login. Saving dictionary edits and record fixes uses a separate login. Both are set in the admin UI, never in the repo
 -   A Schema Explorer: a map of tables and how they link, with ready-made queries and joins
 -   A metrics dictionary: what each metric means, who owns it and the columns it uses, with a notebook to run its queries and a log of every change. It lives in your own database, and admins edit it in Athena
 -   Certification: an admin signs off on a measure's SQL, and Athena says so if the SQL changes afterwards. Each measure is also compared with the queries certified in Claude Data
@@ -25,16 +25,17 @@ Early and running locally. Today Athena has:
 -   Ask Claude: type a question, and Athena finds the definitions that match, shows any measure that is already certified, and opens Claude with the question and those definitions under your own account
 -   A home page that shows how many measures are certified, how many records need a fix and what changed lately
 -   Data quality: checks that find records with a problem, say which metric each one affects and which team owns the fix, and let an admin fix a flagged record in place, with every fix logged and undoable
+-   Themes and chart settings: five built-in themes, and chart colors, gridlines and text size, under Settings. An organization can add its own look with one file in `plugins/design_systems/`
 
 New here? Click **UI Tutorial** on Athena's home page for a tour, or the help button at the bottom of the left sidebar for FAQs, shortcuts and the template guide.
 
-Planned: a workflow for sharing and certifying queries.
+Planned: a way to share queries and put them forward for certification.
 
 ## Running it locally
 
 ### Prerequisites
 
--   Docker (Docker Desktop, or [Colima](https://github.com/abiosoft/colima) on macOS)
+-   Docker with Docker Compose 2.24 or later, available as `docker-compose` (Docker Desktop, or [Colima](https://github.com/abiosoft/colima) on macOS). Ports 10001, 3306, 6379 and 9200 must be free.
 -   OpenSearch needs `vm.max_map_count=262144` on the Docker VM. With Colima: `colima ssh -- sudo sysctl -w vm.max_map_count=262144` (this resets when the VM restarts).
 
 ### Start
@@ -43,7 +44,7 @@ Planned: a workflow for sharing and certifying queries.
 make
 ```
 
-Visit http://localhost:10001 when the build completes. Without further setup you get Querybook's demo username/password sign-in and a demo SQLite database.
+Visit http://localhost:10001 when the build completes. Sign up with any username and password: the first account becomes the admin. Then click **Demo Set Up** to load a demo environment with a SQLite database.
 
 ### Private settings
 
@@ -55,11 +56,13 @@ To turn on Google sign-in:
 2. Put its ID and secret in `.athena.env`, set `ATHENA_ALLOWED_EMAIL_DOMAIN`, and uncomment `AUTH_BACKEND`.
 3. Run `docker-compose up -d`.
 
+Google sign-in names you by the part of your email before the @. The first account is the admin, so if one already exists under another username, your Google account won't be an admin until that admin grants the role.
+
 Use a separate OAuth client for production, so the production secret never sits on a laptop.
 
 ### Connecting a database
 
-In the admin UI (`/admin`), add a **Query Engine** with a read-only database user, add a **Metastore** using the same connection, and put the engine in an **Environment**. Turn the environment's **Public** setting off and add its members by hand.
+In the admin UI (`/admin`), add a **Query Engine** (language `postgresql`, executor `sqlalchemy`) with a read-only database user. Add a **Metastore** with the same connection and the `AthenaSqlAlchemyMetastoreLoader` loader, and run its sync: the Schema Explorer needs both. Put the engine in an **Environment**, turn the environment's **Public** setting off and add its members by hand.
 
 ### Connecting a metrics dictionary
 
@@ -69,7 +72,7 @@ The dictionary is a set of tables in your own database, so other tools can read 
 2. In the admin UI, open the database's query engine and set `dictionary_location` to that start, such as `analytics.dictionary_`.
 3. To let admins save edits, set `write_connection_string` to a login that may change those tables. Queries never use it. Without it, the dictionary is view-only.
 
-Everyone in the environment can read the dictionary. Only admins can add, edit, hide or remove entries.
+Everyone in the environment can read the dictionary. Only admins can add, edit, hide or remove entries. Once the environment has a dictionary, the Metrics sidebar shows the links to Ask Claude, Certification, Data quality and Who can edit.
 
 Earlier versions kept a copy of the dictionary in Athena's own database. Upgrading deletes that copy, so export anything you need first. Notebooks made from its metrics stay as ordinary notebooks, and **Open notebook** makes new ones.
 
@@ -98,11 +101,11 @@ Admins add and edit teams, fields and rules on the page, or import them from a J
 
 ### Data quality
 
-Open **Data quality** at the bottom of the Metrics sidebar. A check is a query that returns one row for each record with one kind of problem. It also says which metric the problem affects, what it does to the numbers (changes a number, missing data, or worth knowing), which team owns the fix, and what the fix usually is. The page shows the share of checked records that pass, the health of each metric, and every check with what its latest run flagged. Checks run once a day, and an admin can run them at any time. An admin changes when under **Admin › Job Status**. Everyone in the environment sees the flagged records, so write checks with that in mind.
+Open **Data quality** at the bottom of the Metrics sidebar. A check is a query that returns one row for each record with one kind of problem. It also says which metric the problem affects, what it does to the numbers (changes a number, missing data, or worth knowing), which team owns the fix, and what the fix usually is. The page shows the share of checked records that pass, the health of each metric, and every check with what its latest run flagged. Checks run once a day, and an admin can run them at any time. An admin changes when under **Admin › Job Status**. Everyone in the environment sees the flagged records, so write checks with that in mind. A check's query is one statement that starts with `SELECT` or `WITH`, and Athena runs it in a transaction that only reads. Give the query engine a read-only login all the same.
 
 **Message the team** writes a message for the owning team to paste into Slack. It has the counts and a link back to the check, and no records.
 
-A check can say where its records are fixed: the table, the column that identifies a record, and the columns to change. An admin then clicks **Fix** on a flagged record, types the new values and a reason, and previews the change. The preview shows each value before and after and whether the rules in Who can edit allow it. The rules hold for admins too. Saving changes the record right away and runs the check again. The **Fix log** lists every fix with who made it and why, and **Undo** puts the old value back unless the record has changed since.
+A check can say where its records are fixed: the table, the column that identifies a record, and the columns to change. An admin then clicks **Fix** on a flagged record, types the new values and a reason, and previews the change. The preview shows each value before and after and whether the rules in Who can edit allow it. The rules hold for admins too. Saving changes the record right away and runs the check again. The **Fix log** lists every fix with who made it and why, and **Undo** puts the old value back unless the record has changed since. A fix is for a record the check's latest run lists. An undo follows the rules too, so it asks for a reason of its own where a rule needs one.
 
 Fixes are saved with the query engine's `write_connection_string`, the same login the dictionary uses. Without one, Athena shows that it has view-only access and saves nothing.
 
@@ -116,12 +119,26 @@ Type a question in the box, or open **Ask Claude** at the bottom of the Metrics 
 
 What goes to Claude is on the page under **What Athena sends**: the definitions, the tables and columns each metric reads, how those tables link, and the SQL of certified measures. SQL that nobody has signed off on is left out, and so are owners' names, query results, flagged records and record values.
 
+## Hosting it
+
+`make` starts a development stack: debug mode, a fixed secret key, and MySQL, Redis and OpenSearch on open ports with known passwords. Never host that. For a hosted Athena:
+
+1. Build the image with Google sign-in's library: `make prod_image`. Design systems and their fonts in `plugins/design_systems/` are read when the image is built.
+2. Run MySQL, Redis and OpenSearch yourself. [`containers/docker-compose.prod.yml`](containers/docker-compose.prod.yml) starts only Athena's web server, worker and scheduler. All three must run: the worker and scheduler do the daily quality checks and the schema refresh.
+3. Put the settings in `.athena.env` next to the repo's `docker-compose.yml`. The production compose file loads it. Set `DATABASE_CONN`, `REDIS_URL`, `ELASTICSEARCH_HOST`, a new `FLASK_SECRET_KEY`, `PUBLIC_URL` (the https address people use) and `WS_CORS_ALLOWED_ORIGINS` (the same address, or DataDocs can't connect), plus the Google sign-in values from a separate production OAuth client whose redirect URI is `<PUBLIC_URL>/oauth2callback`. [`.athena.env.example`](.athena.env.example) lists them.
+4. Start each service from the repo's folder on a Linux host, with `PORT` set in the shell: `PORT=10001 make prod_web`, `make prod_worker` and `make prod_scheduler`. The services use the host's network, so put an https proxy in front of the port.
+5. Create or upgrade Athena's own database before the first start and after every update: run `./querybook/scripts/init_db` in the web container.
+6. Sign in first yourself: the first account becomes the admin.
+
+`.dockerignore` keeps `.athena.env` and credential files out of the image, so the image holds no secrets. The charts in `helm/` and `k8s/` are Querybook's and deploy Querybook's image, not Athena's.
+
 ## Keeping data out of this repo
 
 This repository is public. Query results, saved queries and connection settings live in the local MySQL database inside a Docker volume, never in the repo. On top of that:
 
--   `.gitignore` excludes `.athena.env`, credential files and data exports (`.csv`, `.xlsx`, `.parquet`, ...).
+-   `.gitignore` excludes `.athena.env`, credential files, keys and data exports (`.csv`, `.xlsx`, `.parquet`, ...). It also excludes a `private/` folder: keep your own import files there.
 -   Don't commit screenshots, table names, query output or connection strings.
+-   Edits made in the demo environment are saved in `demo/demo_data.db`, a tracked file, with your name in its change log. Run `git checkout demo/demo_data.db` before you commit.
 
 ## Relationship to Querybook
 
@@ -131,16 +148,18 @@ Querybook's architecture, configuration and plugin system apply unchanged. Its d
 
 Changes from upstream Querybook:
 
--   **Added:** `plugins/auth_plugin/athena_google_auth.py` and its tests, the Athena icon (`querybook/static/favicon/athena.svg`), `docker-compose.override.yml`, `.athena.env.example`, the theme list in `querybook/webapp/const/themes.ts` and its tests, the chart palettes and settings (`querybook/config/chart_palettes.yaml`, `querybook/webapp/const/chartStyle.ts`, `hooks/redux/useChartStyle.ts`) and their tests, design systems from a file (`plugins/design_systems/`, `querybook/webapp/design-systems-loader.js`, `const/designSystems.ts`, `const/userSettings.ts`, `hooks/redux/useDesignLogo.ts`, `querybook/server/lib/design_systems.py`) and their tests, the metrics dictionary (`querybook/server/models/dictionary.py`, `lib/dictionary_store.py`, `logic/dictionary.py`, `datasources/dictionary.py`, its migrations in `querybook/migrations/versions/`, `querybook/webapp/components/Dictionary/`, `const/dictionary.ts`, `resource/dictionary.ts`) and its tests, certification and who can edit (`querybook/server/models/certification.py` and `edit_map.py`, the files of the same names in `logic/` and `datasources/`, their migrations, `querybook/webapp/components/Certification/` and `components/EditMap/`, the files of the same names in `const/` and `resource/`, and the samples in `demo/`) and their tests, data quality (`querybook/server/models/quality.py`, `lib/record_store.py`, `logic/quality.py`, `datasources/quality.py`, `tasks/run_quality_checks.py`, its migration, `querybook/webapp/components/Quality/`, `const/quality.ts`, `resource/quality.ts` and `demo/sample_quality_checks.json`) and its tests, the home page's sections and Ask Claude (`querybook/server/logic/home.py`, `logic/ask.py`, `datasources/home.py`, `querybook/webapp/components/Home/`, `components/Ask/`, `const/ask.ts`, `resource/home.ts`) and their tests, the Schema Explorer (`querybook/server/models/schema_graph.py`, `logic/schema_graph.py`, its migration in `querybook/migrations/versions/`, the `AthenaSqlAlchemyMetastoreLoader` in `plugins/metastore_plugin/`, its API in `plugins/api_plugin/schema_graph.py` and refresh task in `plugins/tasks_plugin/schema_graph.py`, and its page in `querybook/webapp/components/SchemaExplorer/` with `const/schemaGraph.ts`, `const/schemaSql.ts` and `resource/schemaGraph.ts`) and its tests
+-   **Removed:** Querybook's example plugins (`plugins/api_plugin/test.py`, `plugins/auth_plugin/example_auth.py`, `plugins/monkey_patch_plugin/demo.py`), its workflow that publishes Querybook's image to Docker Hub (`.github/workflows/publish.yml`), and the Change Logs menu item, which listed Querybook's releases (`components/InfoMenuButton/InfoMenuButton.tsx`)
+-   **Added:** `plugins/auth_plugin/athena_google_auth.py` and its tests, the Athena icon (`querybook/static/favicon/athena.svg`), `docker-compose.override.yml`, `.athena.env.example`, the theme list in `querybook/webapp/const/themes.ts` and its tests, the chart palettes and settings (`querybook/config/chart_palettes.yaml`, `querybook/webapp/const/chartStyle.ts`, `hooks/redux/useChartStyle.ts`) and their tests, design systems from a file (`plugins/design_systems/`, `querybook/webapp/design-systems-loader.js`, `const/designSystems.ts`, `const/userSettings.ts`, `hooks/redux/useDesignLogo.ts`, `querybook/server/lib/design_systems.py`) and their tests, the metrics dictionary (`querybook/server/models/dictionary.py`, `lib/dictionary_store.py`, `logic/dictionary.py`, `datasources/dictionary.py`, its migrations in `querybook/migrations/versions/`, `querybook/webapp/components/Dictionary/`, `const/dictionary.ts`, `resource/dictionary.ts`) and its tests, certification and who can edit (`querybook/server/models/certification.py` and `edit_map.py`, the files of the same names in `logic/` and `datasources/`, their migrations, `querybook/webapp/components/Certification/` and `components/EditMap/`, the files of the same names in `const/` and `resource/`, and the samples in `demo/`) and their tests, data quality (`querybook/server/models/quality.py`, `lib/record_store.py`, `logic/quality.py`, `datasources/quality.py`, `tasks/run_quality_checks.py`, its migrations, `querybook/webapp/components/Quality/`, `const/quality.ts`, `resource/quality.ts` and `demo/sample_quality_checks.json`) and its tests, the home page's sections and Ask Claude (`querybook/server/logic/home.py`, `logic/ask.py`, `datasources/home.py`, `querybook/webapp/components/Home/`, `components/Ask/`, `const/ask.ts`, `resource/home.ts`) and their tests, the Schema Explorer (`querybook/server/models/schema_graph.py`, `logic/schema_graph.py`, its migrations in `querybook/migrations/versions/`, the `AthenaSqlAlchemyMetastoreLoader` in `plugins/metastore_plugin/`, its API in `plugins/api_plugin/schema_graph.py` and refresh task in `plugins/tasks_plugin/schema_graph.py`, and its page in `querybook/webapp/components/SchemaExplorer/` with `const/schemaGraph.ts`, `const/schemaSql.ts` and `resource/schemaGraph.ts`) and its tests
 -   **Modified:**
-    -   Docs and repo settings: `README.md`, `AGENTS.md`, `.gitignore`, `jest.config.js`
-    -   Name: user-facing "Querybook" text now says "Athena" (`webpack.config.js`, components, `querybook/config/*.yaml`, notifier and exporter messages)
+    -   Docs and repo settings: `README.md`, `AGENTS.md`, `SECURITY.md`, `.gitignore`, `jest.config.js`
+    -   Hosting: `.dockerignore` keeps private settings out of images, `containers/docker-compose.prod.yml` loads `.athena.env`, and `make prod_image` installs Google sign-in's library, at the version development uses (`Makefile`, `requirements/auth/oauth.txt`)
+    -   Name: user-facing "Querybook" text now says "Athena" (`webpack.config.js`, components, `querybook/config/*.yaml`, notifier and exporter messages, the demo DataDoc in `querybook/server/logic/demo.py`, an error message in `lib/query_analysis/create_table/create_table.py`). The demo's metastore uses Athena's loader
     -   Icon: the Athena icon replaces Querybook's in the browser tab, the admin area and notifications (`webapp/index.html`, `ui/QuerybookLogo/`, `lib/browser-notification.ts`; `querybook/static/favicon/querybook.svg` is removed)
     -   Help: the UI tutorial and FAQs cover Athena's own features, and feedback goes to this repo (`components/UIGuide/`, `config/faqs.yaml`)
-    -   Look: the Pursuit Light, Pursuit Dark, Paper, Graphite and High Contrast themes replace Querybook's default, dark and lush (`stylesheets/_variables.scss`, `config/user_setting.yaml`), with the code editor, charts and user menu following the selected theme. Icons use a lighter 1.75 stroke, and the left sidebar is restyled
+    -   Look: the Pursuit Light, Pursuit Dark, Paper, Graphite and High Contrast themes replace Querybook's default, dark and lush (`stylesheets/_variables.scss`, `config/user_setting.yaml`), with the code editor, charts and user menu following the selected theme. Icons use a lighter 1.75 stroke (`ui/Icon/Icon.tsx`), and the left sidebar is restyled (`components/EnvironmentAppSidebar/EntitySidebar.scss`). Keyboard focus is outlined and selected text uses the theme's color (`stylesheets/_html.scss`, `components/ConfirmationManager/ConfirmationMessage.scss`). The code editor and Python results follow the theme (`lib/codemirror/index.ts`, `components/CodeEditor/`, `components/DataDocPythonCell/PythonCellResultView.tsx`), with their tests and snapshots under `__tests__/`
     -   Design systems: themes, fonts and logos from `plugins/design_systems/` are loaded at build time, checked by the settings API, and used by the logo and user menu (`webpack.config.js`, `index.tsx`, `types.d.ts`, `ui/QuerybookLogo/`, `components/UnauthPage/UnauthPage.tsx`, `components/AdminAppSidebar/AdminAppEntitySidebar.tsx`, `components/UserMenu/`, `components/UserSettingsMenu/`, `querybook/server/logic/user.py`)
     -   Settings: a saved setting value that is no longer an option falls back to the default (`redux/user/reducer.ts`)
-    -   Charts: colors, gridlines and text size follow the Charts tab of the user settings, bars are solid, and the first series gets the first color (`lib/chart/`, `components/DataDocChartCell/`, `components/EnvironmentAppRouter/modalRoute/UserSettingsMenuRoute.tsx`, `config/user_setting.yaml`)
+    -   Charts: colors, gridlines and text size follow the Charts tab of the user settings, bars are solid, and the first series gets the first color (`lib/chart/`, `const/chartColors.ts`, `config.d.ts`, `components/DataDocChartCell/`, `components/EnvironmentAppRouter/modalRoute/UserSettingsMenuRoute.tsx`, `config/user_setting.yaml`)
     -   Row samples: columns the metastore's login may not read are left out (`querybook/server/lib/query_analysis/samples.py`)
     -   Schema Explorer: a Schema button in the left sidebar and its route (`components/EnvironmentAppSidebar/EntitySidebar.tsx`, `components/EnvironmentAppRouter/EnvironmentModalSwitchRouter.tsx`), the plugin lists in `plugins/metastore_plugin/__init__.py`, `plugins/api_plugin/__init__.py` and `plugins/tasks_plugin/__init__.py`, and the new models registered in `querybook/server/models/__init__.py`
     -   Metrics dictionary: a Metrics button in the left sidebar, its routes, and a banner on notebooks made from a metric (`components/EnvironmentAppSidebar/`, `components/EnvironmentAppRouter/EnvironmentModalSwitchRouter.tsx`, `components/DataDoc/DataDoc.tsx`), with the new models and API registered in `querybook/server/models/__init__.py` and `querybook/server/datasources/__init__.py`. Its location and write login are settings of SQLAlchemy query engines (`querybook/server/lib/query_executor/executor_template/templates.py`, `executors/sqlalchemy.py`), and the demo has a sample (`demo/demo_data.db`, `querybook/server/logic/demo.py`). Certification, who can edit and data quality are registered in the same two `__init__.py` files and loaded into the demo by the same `demo.py`. Data quality's daily task is listed in `querybook/server/tasks/all_tasks.py`. The home page shows Athena's sections (`components/Landing/Landing.tsx`), with their API registered in `querybook/server/datasources/__init__.py`

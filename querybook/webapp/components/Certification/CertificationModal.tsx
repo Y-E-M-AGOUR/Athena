@@ -134,7 +134,12 @@ export const CertificationModal: React.FC<{
             `Removed the sign-off on ${measure.label}.`
         );
     const certifyInClaude = () => {
-        const prompt = getClaudePrompt(metric.name, measure.label, sqlQuery);
+        // The SQL as it was signed off, in case it has changed since
+        const prompt = getClaudePrompt(
+            metric.name,
+            measure.label,
+            measure.certified_sql
+        );
         copy(prompt);
         window.open(getClaudeLink(prompt), '_blank', 'noopener');
         toast.success(
@@ -164,7 +169,7 @@ export const CertificationModal: React.FC<{
                         off on.
                     </p>
                 )}
-                {measure.certified_sql && (
+                {measure.state === 'needs_review' && (
                     <Sql
                         title="SQL that was signed off"
                         value={measure.certified_sql}

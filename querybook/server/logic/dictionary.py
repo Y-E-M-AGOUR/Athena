@@ -454,6 +454,11 @@ def _notebook_measures(row):
     return [m for m in row["cuts"] or [] if m.get("sql_query") and not m.get("hidden")]
 
 
+# The notebook's first cell, which holds the metric's definition. Not a
+# measure's key, which has no colon.
+DEFINITION_CELL = ":definition"
+
+
 def _add_query_cell(notebook, doc, measure, engine_id, session):
     cell = datadoc_logic.create_data_cell(
         cell_type="query",
@@ -490,12 +495,25 @@ def sync_notebook(environment_id, row, session=None):
         return
     doc = DataDoc.get(id=notebook.data_doc_id, session=session)
 
-    if doc.cells and doc.cells[0].cell_type.name == "text":
+    doc_cells = {cell.id: cell for cell in doc.cells}
+    links = {cell.measure_key: cell for cell in notebook.cells}
+    # The definition's cell is followed by id, so a note someone puts above
+    # it is never written over
+    text_link = links.get(DEFINITION_CELL)
+    if text_link is None and doc.cells and doc.cells[0].cell_type.name == "text":
+        # A notebook from before the cell was followed
+        text_link = DictionaryNotebookCell(
+            measure_key=DEFINITION_CELL, data_cell_id=doc.cells[0].id
+        )
+        notebook.cells.append(text_link)
+    if text_link is not None and text_link.data_cell_id in doc_cells:
         datadoc_logic.update_data_cell(
-            doc.cells[0].id, context=notebook_text(row), commit=False, session=session
+            text_link.data_cell_id,
+            context=notebook_text(row),
+            commit=False,
+            session=session,
         )
 
-    doc_cells = {cell.id: cell for cell in doc.cells}
     engine_id = next(
         (
             cell.meta.get("engine")
@@ -504,7 +522,6 @@ def sync_notebook(environment_id, row, session=None):
         ),
         None,
     )
-    links = {cell.measure_key: cell for cell in notebook.cells}
     for measure in _notebook_measures(row):
         link = links.get(measure["key"])
         cell = doc_cells.get(link.data_cell_id) if link else None
@@ -570,6 +587,9 @@ def get_or_create_notebook(
         data_doc_id=doc.id,
     )
     session.add(notebook)
+    notebook.cells.append(
+        DictionaryNotebookCell(measure_key=DEFINITION_CELL, data_cell_id=text_cell.id)
+    )
     for measure in _notebook_measures(row):
         _add_query_cell(notebook, doc, measure, engine_id, session)
     session.commit()

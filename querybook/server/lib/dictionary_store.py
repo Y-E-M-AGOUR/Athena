@@ -149,6 +149,23 @@ def define_tables(location: str):
 class _DictionaryConnection(psycopg2.extensions.connection):
     """Marks the dictionary's own connections, which get a reply time limit."""
 
+    # Seconds a reply may take, when a query needs longer than the usual
+    reply_timeout = None
+
+
+@contextmanager
+def reply_within(conn, seconds):
+    """Give one SQLAlchemy connection longer to answer, for a slow query."""
+    raw = conn.connection.dbapi_connection
+    if not isinstance(raw, _DictionaryConnection):
+        yield
+        return
+    raw.reply_timeout = seconds
+    try:
+        yield
+    finally:
+        raw.reply_timeout = None
+
 
 def _wait_without_blocking():
     """Let the web server answer other requests while Postgres works.
@@ -167,7 +184,7 @@ def _wait_without_blocking():
         if conn.status == extensions.STATUS_SETUP:
             seconds = CONNECT_TIMEOUT_SECONDS
         elif isinstance(conn, _DictionaryConnection):
-            seconds = REPLY_TIMEOUT_SECONDS
+            seconds = conn.reply_timeout or REPLY_TIMEOUT_SECONDS
         else:
             seconds = None
         timeout = {
@@ -202,7 +219,10 @@ def get_engine(connection_string: str, connect_args_json: str):
             "connection_factory": _DictionaryConnection,
         }
         _wait_without_blocking()
-    return sa.create_engine(url, connect_args=connect_args, pool_pre_ping=True)
+    # Errors are logged, and their parameters can be record values
+    return sa.create_engine(
+        url, connect_args=connect_args, pool_pre_ping=True, hide_parameters=True
+    )
 
 
 def get_store(params: dict) -> Optional["DictionaryStore"]:

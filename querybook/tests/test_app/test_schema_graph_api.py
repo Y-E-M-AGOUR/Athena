@@ -92,7 +92,7 @@ def test_join_plan_returns_joins_or_explains_why_not(flask_client, checked):
 
 
 def test_refresh_needs_an_admin_and_a_loader_that_reads_relationships(
-    flask_client, fake_user, monkeypatch
+    flask_client, fake_user, checked, monkeypatch
 ):
     from tasks_plugin import schema_graph as tasks
 
@@ -109,3 +109,4 @@ def test_refresh_needs_an_admin_and_a_loader_that_reads_relationships(
     assert flask_client.post(refresh.format(plain_id)).status_code == 422
     assert flask_client.post(refresh.format(athena_id)).status_code == 200
     assert queued == [athena_id]
+    assert checked == [plain_id, athena_id]

@@ -1,3 +1,5 @@
+import { countOf } from 'const/dictionary';
+
 // What a problem does to the numbers
 export type QualitySeverity = 'figure' | 'gap' | 'info';
 
@@ -100,6 +102,7 @@ export interface IRecordEdit {
     edited_at: number;
     undone_by: string | null;
     undone_at: number | null;
+    undone_reason: string | null;
 }
 
 // A record's value as shown in a change
@@ -118,6 +121,8 @@ export interface IQualitySummary {
     // Checks with at least one flagged record
     failing: number;
     notRun: number;
+    // Checks whose latest run couldn't finish
+    failed: number;
     // Share of checked records that pass, from 0 to 1. Null when no check
     // says how many records it looked at
     passing: number | null;
@@ -127,12 +132,17 @@ export function summarize(checks: IQualityCheck[]): IQualitySummary {
     let flagged = 0;
     let failing = 0;
     let notRun = 0;
+    let failed = 0;
     let checked = 0;
     let flaggedOfChecked = 0;
     for (const check of checks) {
         const run = getLatestCount(check);
         if (!run) {
-            notRun++;
+            if (check.runs[0]) {
+                failed++;
+            } else {
+                notRun++;
+            }
             continue;
         }
         flagged += run.failing_count;
@@ -146,6 +156,7 @@ export function summarize(checks: IQualityCheck[]): IQualitySummary {
         flagged,
         failing,
         notRun,
+        failed,
         passing: checked ? 1 - flaggedOfChecked / checked : null,
     };
 }
@@ -178,10 +189,13 @@ export function getSlackMessage(check: IQualityCheck, link: string) {
     const run = getLatestCount(check);
     const count = run
         ? run.total_count
-            ? `Flagged: ${run.failing_count} of ${run.total_count} records`
-            : `Flagged: ${run.failing_count} ${
-                  run.failing_count === 1 ? 'record' : 'records'
-              }`
+            ? `Flagged: ${run.failing_count.toLocaleString()} of ${countOf(
+                  run.total_count,
+                  'record'
+              )}`
+            : `Flagged: ${countOf(run.failing_count, 'record')}`
+        : check.runs[0]
+        ? "Its last run couldn't finish"
         : 'It has not run yet';
     return [
         `*Data quality: ${check.name}*`,

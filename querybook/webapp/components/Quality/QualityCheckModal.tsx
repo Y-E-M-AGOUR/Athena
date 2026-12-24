@@ -32,8 +32,8 @@ export function describeCount(check: IQualityCheck) {
         return "Couldn't run";
     }
     return run.total_count
-        ? `${run.failing_count} of ${run.total_count}`
-        : String(run.failing_count);
+        ? `${run.failing_count.toLocaleString()} of ${run.total_count.toLocaleString()}`
+        : run.failing_count.toLocaleString();
 }
 
 // One check: why it matters, what its latest run flagged, and its history.
@@ -243,7 +243,8 @@ export const QualityCheckModal: React.FC<{
                         {(rows.length > shown.length ||
                             run.failing_count > rows.length) && (
                             <p className="EditMap-hint">
-                                Showing {shown.length} of {run.failing_count}.{' '}
+                                Showing {shown.length} of{' '}
+                                {run.failing_count.toLocaleString()}.{' '}
                                 {rows.length > shown.length && (
                                     <Button
                                         title={`Show ${rows.length}`}

@@ -98,7 +98,7 @@ export const QualityCheckForm: React.FC<{
             ({ name }) => !values[name].trim()
         );
         if (missing) {
-            toast.error(`Fill in: ${missing.label.toLowerCase()}.`);
+            toast.error(`Fill in the ${missing.label.toLowerCase()}.`);
             return;
         }
         const toSave = {

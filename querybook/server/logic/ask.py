@@ -131,8 +131,9 @@ def get_context(environment_id, question, session=None):
         )
         if score > 0 and score >= enough
     ][:MAX_METRICS]
+    # The SQL as it was signed off, which is what the admin read
     certified = {
-        (metric["id"], measure["key"])
+        (metric["id"], measure["key"]): measure["certified_sql"]
         for metric in certification_logic.get_certifications(
             environment_id, session=session
         )["metrics"]
@@ -149,11 +150,7 @@ def get_context(environment_id, question, session=None):
                 "definition": measure.get("definition"),
                 "certified": (row["metric_id"], measure["key"]) in certified,
                 # Only SQL an admin has signed off on is passed along
-                "sql_query": (
-                    measure.get("sql_query")
-                    if (row["metric_id"], measure["key"]) in certified
-                    else None
-                ),
+                "sql_query": certified.get((row["metric_id"], measure["key"])),
                 "matches": bool(words & _words(measure.get("label"))),
             }
             for measure in _measures(row)

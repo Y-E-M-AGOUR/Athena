@@ -126,6 +126,8 @@ export const AskPage: React.FC = () => {
     const [question, setQuestion] = useState<string>(
         () => getQueryString().q ?? ''
     );
+    // Counts each ask, so the same question can be asked again after an error
+    const [asks, setAsks] = useState(0);
     const [context, setContext] = useState<IAskContext>(null);
     const [error, setError] = useState<unknown>(null);
     useBrowserTitle('Ask Claude');
@@ -144,11 +146,12 @@ export const AskPage: React.FC = () => {
         return () => {
             gone = true;
         };
-    }, [environment.id, question]);
+    }, [environment.id, question, asks]);
 
     const ask = (asked: string) => {
         replaceQueryString({ q: asked });
         setQuestion(asked);
+        setAsks((n) => n + 1);
     };
 
     return (

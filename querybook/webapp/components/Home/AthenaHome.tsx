@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { AskBox } from 'components/Ask/AskBox';
 import { IHomeChange, IHomeSummary } from 'const/ask';
-import { ago } from 'const/dictionary';
+import { ago, countOf } from 'const/dictionary';
 import { useResource } from 'hooks/useResource';
 import { navigateWithinEnv } from 'lib/utils/query-string';
 import { currentEnvironmentSelector } from 'redux/environment/selector';
@@ -68,8 +68,10 @@ const Stats: React.FC<{ envName: string; summary: IHomeSummary }> = ({
                 label="Measures certified"
                 note={
                     dictionary.needs_review > 0
-                        ? `${dictionary.needs_review} need another look`
-                        : `Across ${dictionary.metrics} metrics`
+                        ? `${dictionary.needs_review} ${
+                              dictionary.needs_review === 1 ? 'needs' : 'need'
+                          } another look`
+                        : `Across ${countOf(dictionary.metrics, 'metric')}`
                 }
             />
         )}
@@ -79,7 +81,10 @@ const Stats: React.FC<{ envName: string; summary: IHomeSummary }> = ({
             label="Records needing a fix"
             note={
                 quality.checks > 0
-                    ? `Flagged by ${quality.failing_checks} of ${quality.checks} checks`
+                    ? `Flagged by ${quality.failing_checks} of ${countOf(
+                          quality.checks,
+                          'check'
+                      )}`
                     : 'No checks yet'
             }
         />
@@ -96,20 +101,31 @@ export const AthenaHome: React.FC = () => {
     );
     const { data: summary } = useResource(getSummary);
     const envName = environment.name;
+    // Ask Claude and Certification read the dictionary
+    const hasDictionary = !!summary?.dictionary;
 
     return (
         <div className="AthenaHome">
-            <div className="Landing-section-title">Ask Claude</div>
-            <AskBox
-                onAsk={(question) =>
-                    navigateWithinEnv(
-                        `/dictionary/ask/?q=${encodeURIComponent(question)}`
-                    )
-                }
-            />
+            {hasDictionary && (
+                <>
+                    <div className="Landing-section-title">Ask Claude</div>
+                    <AskBox
+                        onAsk={(question) =>
+                            navigateWithinEnv(
+                                `/dictionary/ask/?q=${encodeURIComponent(
+                                    question
+                                )}`
+                            )
+                        }
+                    />
+                </>
+            )}
             {summary && <Stats envName={envName} summary={summary} />}
             <div className="AthenaHome-stations">
-                {STATIONS.map(([path, name, icon, about]) => (
+                {STATIONS.filter(
+                    ([path]) =>
+                        hasDictionary || path !== 'dictionary/certification/'
+                ).map(([path, name, icon, about]) => (
                     <Link
                         key={path}
                         to={`/${envName}/${path}`}

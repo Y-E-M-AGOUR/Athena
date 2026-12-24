@@ -54,6 +54,7 @@ def quality(flask_client, tmp_path):
         },
     )
     check_id = logic.create_check(environment_id, CHECK)["id"]
+    logic.run_check(environment_id, check_id, "Ana Diaz")
     (edit,) = logic.save_fix(
         environment_id,
         check_id,
