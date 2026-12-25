@@ -1,0 +1,9 @@
+# Keeps the GitHub Actions used in .github/workflows/ on supported versions.
+# It does not touch Python or JavaScript packages: those follow upstream Querybook.
+version: 2
+updates:
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: monthly
+      open-pull-requests-limit: 5

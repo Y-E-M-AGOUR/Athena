@@ -1,0 +1,107 @@
+{
+    "teams": [
+        {
+            "name": "Survey team",
+            "description": "Publishes each year's survey results. Everyone here is on it.",
+            "everyone": true
+        },
+        {
+            "name": "Data team",
+            "description": "Keeps the reference data the survey is joined to.",
+            "members": ["data-lead@example.org"]
+        }
+    ],
+    "fields": [
+        {
+            "table_name": "main.world_happiness_2019",
+            "column_name": "Score",
+            "status": "live",
+            "reach": "All rows",
+            "teams": ["Survey team"]
+        },
+        {
+            "table_name": "main.world_happiness_2019",
+            "column_name": "GDP",
+            "status": "approved",
+            "reach": "All rows",
+            "teams": ["Survey team", "Data team"]
+        },
+        {
+            "table_name": "main.world_happiness_2019",
+            "column_name": "Generosity",
+            "status": "proposed",
+            "teams": ["Survey team"],
+            "note": "Asked for by the survey team. Not decided yet."
+        },
+        {
+            "table_name": "main.world_happiness_2019",
+            "column_name": "Country",
+            "status": "locked",
+            "note": "Countries are renamed in the survey tool, never here."
+        },
+        {
+            "table_name": "main.world_happiness_ranking_2015_to_2019",
+            "column_name": "Region",
+            "status": "approved",
+            "reach": "All rows",
+            "teams": ["Data team"]
+        }
+    ],
+    "rules": [
+        {
+            "table_name": "main.world_happiness_2019",
+            "column_names": "Score",
+            "kind": "required",
+            "rule": "A corrected score needs a reason.",
+            "source": "Survey tool",
+            "reason_values": []
+        },
+        {
+            "table_name": "main.world_happiness_2019",
+            "column_names": "Score",
+            "kind": "check",
+            "rule": "Between 0 and 10.",
+            "source": "Survey tool"
+        },
+        {
+            "table_name": "main.world_happiness_2019",
+            "column_names": "Score",
+            "kind": "also",
+            "rule": "A changed score moves the country's rank.",
+            "source": "Survey tool"
+        },
+        {
+            "table_name": "main.world_happiness_ranking_2015_to_2019",
+            "column_names": "Region",
+            "kind": "allowed",
+            "rule": "One of the ten survey regions.",
+            "allowed_values": [
+                "Australia and New Zealand",
+                "Central and Eastern Europe",
+                "Eastern Asia",
+                "Latin America and Caribbean",
+                "Middle East and Northern Africa",
+                "North America",
+                "Southeastern Asia",
+                "Southern Asia",
+                "Sub-Saharan Africa",
+                "Western Europe"
+            ]
+        },
+        {
+            "kind": "general",
+            "title": "Never delete",
+            "rule": "Records are only updated. Deleting is left to the app that owns them."
+        },
+        {
+            "kind": "general",
+            "title": "Show everything a change sets off",
+            "rule": "Whatever else a change sets off is listed before it is saved."
+        },
+        {
+            "kind": "app_only",
+            "title": "Publishing a new year",
+            "rule": "A new year's results are loaded by the survey tool, which checks that every country is there."
+        }
+    ]
+}

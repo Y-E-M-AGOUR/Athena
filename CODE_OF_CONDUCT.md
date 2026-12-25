@@ -1,40 +1,47 @@
 # Code of Conduct
 
-At Pinterest, we work hard to ensure that our work environment is welcoming
-and inclusive to as many people as possible. We are committed to creating this
-environment for everyone involved in our open source projects as well. We
-welcome all participants regardless of ability, age, ethnicity, identified
-gender, religion (or lack there of), sexual orientation and socioeconomic
-status.
+This code of conduct covers Athena's repository: its issues, pull requests,
+reviews and any other place where people work on Athena together. It is
+adapted from the code of conduct of [Querybook](https://github.com/pinterest/querybook/blob/master/CODE_OF_CONDUCT.md),
+the Pinterest project Athena is based on.
 
-This code of conduct details our expectations for upholding these values.
+Everyone is welcome here, regardless of ability, age, ethnicity, gender
+identity, religion or lack of one, sexual orientation or socioeconomic status.
 
 ## Good behavior
 
-We expect members of our community to exhibit good behavior including (but of
-course not limited to):
+We expect everyone who takes part to:
 
--   Using intentional and empathetic language.
--   Focusing on resolving instead of escalating conflict.
--   Providing constructive feedback.
+-   Use considerate and respectful language.
+-   Work to resolve a disagreement instead of escalating it.
+-   Give feedback that helps the other person.
 
 ## Unacceptable behavior
 
-Some examples of unacceptable behavior (again, this is not an exhaustive
-list):
+Some examples. The list is not complete:
 
--   Harassment, publicly or in private.
+-   Harassment, in public or in private.
 -   Trolling.
--   Sexual advances (this isn’t the place for it).
--   Publishing other’s personal information.
--   Any behavior which would be deemed unacceptable in a professional environment.
+-   Sexual advances.
+-   Publishing someone else's personal information.
+-   Any behavior that would be unacceptable in a professional setting.
 
-## Recourse
+## Reporting
 
-If you are witness to or the target of unacceptable behavior, it should be
-reported to Pinterest at opensource-policy@pinterest.com. All reporters will
-be kept confidential and an appropriate response for each incident will be
-evaluated.
+If you see or are the target of unacceptable behavior, tell Athena's
+maintainers:
 
-If the maintainers do not uphold and enforce this code of conduct in
-good faith, community leadership will hold them accountable.
+-   Open an [issue](https://github.com/Y-E-M-AGOUR/Athena/issues) if you are comfortable reporting in public.
+-   To report in private, use the private report form described in
+    [SECURITY.md](SECURITY.md) and say that it is a conduct report. Only the
+    maintainers can read it.
+
+Reports are kept confidential, and the maintainers decide on a response for
+each one. That can include removing comments, closing a thread or blocking
+an account from the repository.
+
+Abuse on GitHub can also be reported to GitHub with the **Report content**
+option on any comment, issue or profile.
+
+Behavior in Querybook's own repository and community is covered by
+Querybook's code of conduct and is reported to Pinterest, not here.

@@ -51,6 +51,6 @@ dark:
 - **Files** that start with `./` are read from this folder and built into the app. You can also use a web address or a `/static/` path.
 - **Charts** use your `charts` colors, in order, while Chart Palette in Settings is `match-theme`, which is the default. Without `charts` they use Athena's own.
 - **Fine-tuning:** add `variables` under `light` or `dark` to set any CSS variable in `querybook/webapp/stylesheets/_variables.scss`, for example `variables: { border-radius: 4px }`.
-- **The app's name** is set with the `QUERYBOOK_APPNAME` environment variable.
+- **The app's name** in the browser tab, tours and error titles is set with the `QUERYBOOK_APPNAME` environment variable when the web app is built. The home page and help still say Athena.
 - **Mistakes** stop the web app from building, with a message that names the file and what to fix.
 - Only add fonts and logos you have the right to share if your copy of this repository is public.

@@ -1,14 +1,23 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSelector } from 'react-redux';
 
-import { UserName } from 'components/UserBadge/UserName';
-import { describeChange, IMetric } from 'const/dictionary';
+import { CertificationModal } from 'components/Certification/CertificationModal';
+import { useCertifications } from 'components/Certification/useCertifications';
+import { MetricQuality } from 'components/Quality/MetricQuality';
+import {
+    ago,
+    countOf,
+    describeChange,
+    IMeasure,
+    IMetric,
+    IMetricFields,
+} from 'const/dictionary';
 import { useBrowserTitle } from 'hooks/useBrowserTitle';
-import { useResource } from 'hooks/useResource';
 import history from 'lib/router-history';
 import { getQueryEngineId } from 'lib/utils';
-import { fromNow, generateFormattedDate } from 'lib/utils/datetime';
+import { generateFormattedDate } from 'lib/utils/datetime';
+import { formatError } from 'lib/utils/error';
 import { currentEnvironmentSelector } from 'redux/environment/selector';
 import { queryEngineSelector } from 'redux/queryEngine/selector';
 import { IStoreState } from 'redux/store/types';
@@ -21,8 +30,13 @@ import { Loading } from 'ui/Loading/Loading';
 import { MeasureTable } from './MeasureTable';
 import { MetricEditor } from './MetricEditor';
 import { Prose, splitParagraphs } from './Prose';
+import { confirmRemove } from './removeEntry';
 import { StatusPill } from './StatusDot';
-import { notifyMetricsChanged } from './useMetricList';
+import {
+    notifyDictionaryChanged,
+    useCanEdit,
+    useDictionaryResource,
+} from './useDictionary';
 
 function useOpenNotebook(metricId: number) {
     const environment = useSelector(currentEnvironmentSelector);
@@ -33,6 +47,8 @@ function useOpenNotebook(metricId: number) {
             queryEngines.map(({ id }) => id)
         )
     );
+    // A second click while the first is still working would make two
+    const opening = useRef(false);
     return useCallback(async () => {
         if (defaultEngineId == null) {
             toast.error(
@@ -40,12 +56,23 @@ function useOpenNotebook(metricId: number) {
             );
             return;
         }
-        const { data } = await DictionaryResource.getNotebook(
-            metricId,
-            defaultEngineId
-        );
-        history.push(`/${environment.name}/datadoc/${data.data_doc_id}/`);
-    }, [metricId, defaultEngineId, environment.name]);
+        if (opening.current) {
+            return;
+        }
+        opening.current = true;
+        try {
+            const { data } = await DictionaryResource.getNotebook(
+                environment.id,
+                metricId,
+                defaultEngineId
+            );
+            history.push(`/${environment.name}/datadoc/${data.data_doc_id}/`);
+        } catch {
+            // The reason is already on screen
+        } finally {
+            opening.current = false;
+        }
+    }, [metricId, defaultEngineId, environment.id, environment.name]);
 }
 
 const Caveats: React.FC<{ text: string }> = ({ text }) => {
@@ -67,11 +94,69 @@ const Caveats: React.FC<{ text: string }> = ({ text }) => {
     );
 };
 
+const MAX_CHANGES_SHOWN = 4;
+
+const ChangeLog: React.FC<{ metricId: number }> = ({ metricId }) => {
+    const environment = useSelector(currentEnvironmentSelector);
+    const getChanges = useCallback(
+        () => DictionaryResource.getMetricChanges(environment.id, metricId),
+        [environment.id, metricId]
+    );
+    const {
+        data: changes,
+        isLoading,
+        error,
+    } = useDictionaryResource(getChanges);
+
+    if (isLoading && !changes) {
+        return <Loading />;
+    }
+    if (error) {
+        return <p>{formatError(error)}</p>;
+    }
+    if (!changes) {
+        return (
+            <p>
+                Athena can't read the change log. Its database login needs
+                access to it.
+            </p>
+        );
+    }
+    if (!changes.length) {
+        return <p>No edits yet. Every save records who changed what.</p>;
+    }
+    return (
+        <ul className="DictionaryLog">
+            {changes.map((entry) => {
+                const more = entry.changes.length - MAX_CHANGES_SHOWN;
+                return (
+                    <li key={entry.id}>
+                        {entry.changes
+                            .slice(0, MAX_CHANGES_SHOWN)
+                            .map((change, index) => (
+                                <div key={index}>
+                                    {describeChange(change, entry.status)}
+                                </div>
+                            ))}
+                        {more > 0 && <div>and {more} more</div>}
+                        <span>
+                            {entry.changed_by || 'Someone'} ·{' '}
+                            {ago(entry.created_at)}
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+};
+
 const MetricAside: React.FC<{
     metric: IMetric;
     onOpenNotebook: () => void;
 }> = ({ metric, onOpenNotebook }) => {
-    const measured = metric.measures.filter((measure) => measure.sql_query);
+    const measured = metric.measures.filter(
+        (measure) => measure.sql_query && !measure.hidden
+    );
     const totalRuns = measured.reduce((sum, m) => sum + (m.runs ?? 0), 0);
     const maxRuns = Math.max(1, ...measured.map((m) => m.runs ?? 0));
     const top = [...measured]
@@ -87,13 +172,15 @@ const MetricAside: React.FC<{
                 <div className="DictionaryCard-big">{totalRuns}</div>
                 <div className="DictionaryFaint">
                     {metric.data_doc_id
-                        ? `runs across ${top.length} of ${measured.length} measures`
+                        ? `${totalRuns === 1 ? 'run' : 'runs'} across ${
+                              top.length
+                          } of ${countOf(measured.length, 'measure')}`
                         : 'Runs are counted once the notebook exists.'}
                 </div>
                 {top.length > 0 && (
                     <ul className="DictionaryRank">
                         {top.map((measure) => (
-                            <li key={measure.id}>
+                            <li key={measure.key}>
                                 <span>{measure.label}</span>
                                 <span>{measure.runs}</span>
                                 <span className="DictionaryBar">
@@ -115,9 +202,7 @@ const MetricAside: React.FC<{
                     <Icon name="File" size={15} />
                     Notebook
                 </h3>
-                <p>
-                    One query cell per measure. Saving this metric updates it.
-                </p>
+                <p>One query cell per measure, kept in step with the metric.</p>
                 <button className="DictionaryLinkRow" onClick={onOpenNotebook}>
                     <span>
                         {metric.name}
@@ -135,28 +220,7 @@ const MetricAside: React.FC<{
                     <Icon name="History" size={15} />
                     Change log
                 </h3>
-                {metric.changes.length ? (
-                    <ul className="DictionaryLog">
-                        {metric.changes.map((change) => (
-                            <li key={change.id}>
-                                {describeChange(change)}
-                                <span>
-                                    {change.uid ? (
-                                        <UserName uid={change.uid} />
-                                    ) : (
-                                        'Someone'
-                                    )}
-                                    <span>· {fromNow(change.created_at)}</span>
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <p>
-                        No edits in Athena yet. Every save records who changed
-                        what, with the old and new values.
-                    </p>
-                )}
+                <ChangeLog metricId={metric.id} />
             </div>
         </aside>
     );
@@ -165,9 +229,26 @@ const MetricAside: React.FC<{
 const MetricView: React.FC<{
     metric: IMetric;
     envName: string;
-    onEdit: () => void;
+    // Left out for people who can't edit
+    onEdit?: () => void;
 }> = ({ metric, envName, onEdit }) => {
     const openNotebook = useOpenNotebook(metric.id);
+    const environment = useSelector(currentEnvironmentSelector);
+    const { data: certified } = useCertifications(environment.id, metric.id);
+    const certifications = useMemo(
+        () =>
+            new Map(
+                (certified?.metrics[0]?.measures ?? []).map((measure) => [
+                    measure.key,
+                    measure,
+                ])
+            ),
+        [certified]
+    );
+    const [certificationKey, setCertificationKey] = useState<string>(null);
+    const [showHidden, setShowHidden] = useState(false);
+    const visible = metric.measures.filter((measure) => !measure.hidden);
+    const hiddenCount = metric.measures.length - visible.length;
 
     return (
         <div className="MetricPage">
@@ -175,6 +256,12 @@ const MetricView: React.FC<{
                 <div className="DictionaryCrumb">
                     Metrics <Icon name="ChevronRight" size={14} />
                     {metric.area || 'Uncategorized'}
+                    {metric.subdomain && (
+                        <>
+                            <Icon name="ChevronRight" size={14} />
+                            {metric.subdomain}
+                        </>
+                    )}
                 </div>
                 <div className="MetricPage-title">
                     <div>
@@ -187,6 +274,11 @@ const MetricView: React.FC<{
                                     North star
                                 </span>
                             )}
+                            {metric.hidden && (
+                                <span className="DictionaryPill neutral">
+                                    Hidden
+                                </span>
+                            )}
                         </div>
                     </div>
                     <div className="MetricPage-actions">
@@ -195,12 +287,14 @@ const MetricView: React.FC<{
                             title="Open notebook"
                             onClick={openNotebook}
                         />
-                        <Button
-                            icon="Edit"
-                            title="Edit"
-                            color="accent"
-                            onClick={onEdit}
-                        />
+                        {onEdit && (
+                            <Button
+                                icon="Edit"
+                                title="Edit"
+                                color="accent"
+                                onClick={onEdit}
+                            />
+                        )}
                     </div>
                 </div>
                 <div className="MetricPage-meta">
@@ -220,7 +314,15 @@ const MetricView: React.FC<{
                     </div>
                     <div>
                         <label>Measures</label>
-                        <span>{metric.measures.length}</span>
+                        <span>{visible.length}</span>
+                    </div>
+                    <div>
+                        <label>Data quality</label>
+                        <MetricQuality
+                            environmentId={environment.id}
+                            envName={envName}
+                            metricName={metric.name}
+                        />
                     </div>
                     <div>
                         <label>Last edited</label>
@@ -247,7 +349,7 @@ const MetricView: React.FC<{
                         <div className="DictionaryChips">
                             {metric.columns.map((column) => (
                                 <Link
-                                    key={column.id}
+                                    key={`${column.table_name}.${column.column_name}`}
                                     className="DictionaryChip mono"
                                     to={`/${envName}/dictionary/table/${encodeURIComponent(
                                         column.table_name
@@ -268,74 +370,116 @@ const MetricView: React.FC<{
                     <h2>
                         Measures{' '}
                         <span className="DictionaryCount">
-                            {metric.measures.length}
+                            {visible.length}
                         </span>
                     </h2>
                     <MeasureTable
-                        measures={metric.measures}
+                        measures={showHidden ? metric.measures : visible}
                         onEdit={onEdit}
                         onOpenNotebook={openNotebook}
+                        certifications={certifications}
+                        onOpenCertification={setCertificationKey}
                     />
+                    {hiddenCount > 0 && (
+                        <button
+                            className="DictionaryMore"
+                            onClick={() => setShowHidden((value) => !value)}
+                        >
+                            {showHidden
+                                ? 'Leave out hidden measures'
+                                : `Show ${hiddenCount} hidden`}
+                        </button>
+                    )}
                 </section>
             </div>
             <MetricAside metric={metric} onOpenNotebook={openNotebook} />
+            {certifications.has(certificationKey) && (
+                <CertificationModal
+                    environmentId={environment.id}
+                    metric={metric}
+                    measure={certifications.get(certificationKey)}
+                    onHide={() => setCertificationKey(null)}
+                />
+            )}
         </div>
     );
 };
 
 export const MetricPage: React.FC<{ metricId: number }> = ({ metricId }) => {
     const environment = useSelector(currentEnvironmentSelector);
+    const canEdit = useCanEdit();
     const getMetric = useCallback(
-        () => DictionaryResource.getMetric(metricId),
-        [metricId]
+        () => DictionaryResource.getMetric(environment.id, metricId),
+        [environment.id, metricId]
     );
-    const {
-        data: metric,
-        isLoading,
-        isError,
-        forceFetch,
-    } = useResource(getMetric);
-    const [editing, setEditing] = useState(false);
+    const { data: metric, error } = useDictionaryResource(getMetric);
+    // The version being edited. A refetch meanwhile must not replace it, or
+    // saving could overwrite someone else's newer edit.
+    const [editing, setEditing] = useState<IMetric>(null);
     useBrowserTitle(metric?.name ?? 'Metrics');
 
-    React.useEffect(() => setEditing(false), [metricId]);
+    const save = async (
+        fields: Partial<IMetricFields>,
+        measures: IMeasure[]
+    ) => {
+        await DictionaryResource.update(
+            environment.id,
+            'metric',
+            editing,
+            fields,
+            measures
+        );
+        notifyDictionaryChanged();
+        setEditing(null);
+        toast.success('Saved to the dictionary.');
+    };
 
-    const save = useCallback(
-        async (...args: Parameters<typeof DictionaryResource.updateMetric>) => {
-            await DictionaryResource.updateMetric(...args);
-            await forceFetch();
-            notifyMetricsChanged();
-            setEditing(false);
-            toast.success(
-                'Saved. The notebook is updated and the change is logged.'
-            );
-        },
-        [forceFetch]
-    );
+    const remove = () =>
+        confirmRemove({
+            environmentId: environment.id,
+            kind: 'metric',
+            entry: editing,
+            name: editing.name,
+            message:
+                'This removes the metric and its measures from the dictionary. Its notebook stays. To keep the metric but take it off the list, hide it instead.',
+            onRemoved: () => history.push(`/${environment.name}/`),
+        });
 
-    if (isError) {
+    if (editing) {
+        return (
+            <MetricEditor
+                metric={editing}
+                onCancel={() => setEditing(null)}
+                onRemove={remove}
+                onSave={save}
+            />
+        );
+    }
+    if (metric) {
+        return (
+            <MetricView
+                metric={metric}
+                envName={environment.name}
+                onEdit={canEdit ? () => setEditing(metric) : undefined}
+            />
+        );
+    }
+    if (error) {
+        const isMissing = error.response?.status === 404;
         return (
             <div className="MetricPage-empty">
-                <h1>Metric not found</h1>
-                <p>It may have been removed. Pick another from the list.</p>
+                <h1>
+                    {isMissing
+                        ? 'Metric not found'
+                        : "Couldn't load the metric"}
+                </h1>
+                <p>
+                    {isMissing
+                        ? 'It may have been removed. Pick another from the list.'
+                        : formatError(error)}
+                </p>
             </div>
         );
     }
-    if (isLoading && !metric) {
-        return <Loading fullHeight />;
-    }
-
-    return editing ? (
-        <MetricEditor
-            metric={metric}
-            onCancel={() => setEditing(false)}
-            onSave={save}
-        />
-    ) : (
-        <MetricView
-            metric={metric}
-            envName={environment.name}
-            onEdit={() => setEditing(true)}
-        />
-    );
+    return <Loading fullHeight />;
 };

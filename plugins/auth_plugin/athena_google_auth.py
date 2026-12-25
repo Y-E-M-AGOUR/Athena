@@ -2,12 +2,14 @@
 
 Querybook's built-in ``app.auth.google_auth`` accepts any Google account and
 turns the part of the email before the "@" into the username. That means
-``jane@gmail.com`` and ``jane@pursuit.org`` would both sign in as the same
+``jane@gmail.com`` and ``jane@example.org`` would both sign in as the same
 user, "jane". This backend only lets in verified accounts from the allowed
 Workspace domain.
 
-Enable it with ``AUTH_BACKEND=auth_plugin.athena_google_auth``. Set the
-domain with ``ATHENA_ALLOWED_EMAIL_DOMAIN`` (default ``pursuit.org``).
+Enable it with ``AUTH_BACKEND=auth_plugin.athena_google_auth`` and set the
+domain with ``ATHENA_ALLOWED_EMAIL_DOMAIN``. Nobody can sign in until it is
+set: there is no default, so a copy of Athena never lets in another
+organization's accounts by accident.
 """
 
 import os
@@ -16,12 +18,12 @@ from app.auth.google_auth import GoogleLoginManager
 from app.auth.oauth_auth import OAUTH_CALLBACK_PATH
 from app.auth.utils import AuthenticationError, abort_unauthorized
 
-DEFAULT_ALLOWED_DOMAIN = "pursuit.org"
-
 
 def get_allowed_domain() -> str:
-    domain = os.environ.get("ATHENA_ALLOWED_EMAIL_DOMAIN") or DEFAULT_ALLOWED_DOMAIN
-    return domain.strip().lower()
+    domain = (os.environ.get("ATHENA_ALLOWED_EMAIL_DOMAIN") or "").strip().lower()
+    if not domain:
+        raise AuthenticationError("ATHENA_ALLOWED_EMAIL_DOMAIN is not set")
+    return domain
 
 
 def check_workspace_profile(profile: dict, allowed_domain: str) -> tuple[str, str]:

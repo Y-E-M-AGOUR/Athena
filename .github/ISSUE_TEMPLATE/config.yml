@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+    - name: Report a security problem
+      url: https://github.com/Y-E-M-AGOUR/Athena/security/advisories/new
+      about: Report it privately. Don't open a public issue. See SECURITY.md.
+    - name: Querybook documentation
+      url: https://www.querybook.org
+      about: Setup, configuration and plugins come from Querybook. Its documentation covers them.
+    - name: Bugs in Querybook itself
+      url: https://github.com/pinterest/querybook/issues
+      about: Problems in the parts Athena takes from Querybook unchanged are best reported upstream.

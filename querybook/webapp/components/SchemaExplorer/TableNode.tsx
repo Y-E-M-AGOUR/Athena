@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import React from 'react';
 import { Handle, NodeProps, Position } from 'reactflow';
 
+import { countOf } from 'const/dictionary';
 import {
     ICardColumn,
     IGraphTable,
@@ -70,7 +71,7 @@ export const TableNode = React.memo<NodeProps<ITableNodeData>>(
             <div className="SchemaTableNode-meta">
                 {table.row_estimate == null
                     ? 'Rows unknown'
-                    : `${table.row_estimate.toLocaleString()} rows`}
+                    : countOf(table.row_estimate, 'row')}
                 {' · '}
                 {table.columns.length} cols
                 {card && isLinking && ' · linking table'}

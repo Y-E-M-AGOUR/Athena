@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import React, { useState } from 'react';
 
+import { ICertifiedMeasure } from 'const/certification';
 import { IMeasure } from 'const/dictionary';
 import { generateFormattedDate } from 'lib/utils/datetime';
 import { Button } from 'ui/Button/Button';
@@ -42,15 +43,25 @@ const LatestResult: React.FC<{ measure: IMeasure }> = ({ measure }) => {
 
 export const MeasureTable: React.FC<{
     measures: IMeasure[];
-    onEdit: () => void;
+    // Left out for people who can't edit
+    onEdit?: () => void;
     onOpenNotebook: () => void;
-}> = ({ measures, onEdit, onOpenNotebook }) => {
-    const [open, setOpen] = useState<Set<number>>(new Set());
-    const toggle = (id: number) =>
+    // Where each measure's certification stands, by measure key
+    certifications?: Map<string, ICertifiedMeasure>;
+    onOpenCertification: (measureKey: string) => void;
+}> = ({
+    measures,
+    onEdit,
+    onOpenNotebook,
+    certifications,
+    onOpenCertification,
+}) => {
+    const [open, setOpen] = useState<Set<string>>(new Set());
+    const toggle = (key: string) =>
         setOpen((current) => {
             const next = new Set(current);
-            if (!next.delete(id)) {
-                next.add(id);
+            if (!next.delete(key)) {
+                next.add(key);
             }
             return next;
         });
@@ -59,7 +70,9 @@ export const MeasureTable: React.FC<{
         return (
             <div className="DictionaryEmpty">
                 <span>This metric has no measures yet.</span>
-                <Button icon="Plus" title="Add measure" onClick={onEdit} />
+                {onEdit && (
+                    <Button icon="Plus" title="Add measure" onClick={onEdit} />
+                )}
             </div>
         );
     }
@@ -76,20 +89,36 @@ export const MeasureTable: React.FC<{
                 <span />
             </div>
             {measures.map((measure) => {
-                const isOpen = open.has(measure.id);
+                const isOpen = open.has(measure.key);
+                const certification = certifications?.get(measure.key);
                 return (
                     <div
-                        key={measure.id}
+                        key={measure.key}
                         className={clsx('MeasureTable-item', { open: isOpen })}
                     >
                         <button
                             className="MeasureTable-row"
                             aria-expanded={isOpen}
-                            onClick={() => toggle(measure.id)}
+                            onClick={() => toggle(measure.key)}
                         >
                             <span className="MeasureTable-name">
                                 <StatusDot status={measure.status} />
                                 <span>{measure.label}</span>
+                                {measure.hidden && (
+                                    <span className="DictionaryPill neutral">
+                                        Hidden
+                                    </span>
+                                )}
+                                {certification?.state === 'certified' && (
+                                    <span className="DictionaryPill confirmed">
+                                        Certified
+                                    </span>
+                                )}
+                                {certification?.state === 'needs_review' && (
+                                    <span className="DictionaryPill draft">
+                                        Needs review
+                                    </span>
+                                )}
                             </span>
                             <LatestResult measure={measure} />
                             <span
@@ -153,12 +182,26 @@ export const MeasureTable: React.FC<{
                                                 copyText={measure.sql_query}
                                                 title="Copy SQL"
                                             />
-                                            <Button
-                                                icon="Edit"
-                                                title="Edit"
-                                                theme="text"
-                                                onClick={onEdit}
-                                            />
+                                            {certification && (
+                                                <Button
+                                                    icon="CheckCircle"
+                                                    title="Certification"
+                                                    theme="text"
+                                                    onClick={() =>
+                                                        onOpenCertification(
+                                                            measure.key
+                                                        )
+                                                    }
+                                                />
+                                            )}
+                                            {onEdit && (
+                                                <Button
+                                                    icon="Edit"
+                                                    title="Edit"
+                                                    theme="text"
+                                                    onClick={onEdit}
+                                                />
+                                            )}
                                             <span className="DictionaryFaint">
                                                 Runs from the notebook count
                                                 toward this measure
@@ -168,14 +211,17 @@ export const MeasureTable: React.FC<{
                                 ) : (
                                     <div className="DictionaryEmpty">
                                         <span>
-                                            No query yet. Add one and it becomes
-                                            a cell in this metric's notebook.
+                                            {onEdit
+                                                ? "No query yet. Add one and it becomes a cell in this metric's notebook."
+                                                : 'No query yet.'}
                                         </span>
-                                        <Button
-                                            icon="Plus"
-                                            title="Add query"
-                                            onClick={onEdit}
-                                        />
+                                        {onEdit && (
+                                            <Button
+                                                icon="Plus"
+                                                title="Add query"
+                                                onClick={onEdit}
+                                            />
+                                        )}
                                     </div>
                                 )}
                             </div>

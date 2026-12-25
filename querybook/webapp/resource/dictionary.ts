@@ -1,37 +1,30 @@
 import {
+    DictionaryKind,
+    DictionaryValues,
+    IDictionary,
     IFieldTable,
     IMeasure,
     IMetric,
-    IMetricFields,
-    IMetricSummary,
+    IMetricChange,
     ISegment,
     ITableDictionary,
 } from 'const/dictionary';
 import ds from 'lib/datasource';
 
 export const DictionaryResource = {
-    getMetrics: (environmentId: number) =>
-        ds.fetch<IMetricSummary[]>('/dictionary/metric/', {
+    getDictionary: (environmentId: number) =>
+        ds.fetch<IDictionary>('/dictionary/', {
             environment_id: environmentId,
         }),
-    getMetric: (id: number) => ds.fetch<IMetric>(`/dictionary/metric/${id}/`),
-    updateMetric: (
-        id: number,
-        fields: Partial<IMetricFields>,
-        measures?: IMeasure[]
-    ) =>
-        ds.update<IMetric>(`/dictionary/metric/${id}/`, {
-            ...fields,
-            measures,
+    getMetric: (environmentId: number, id: number) =>
+        ds.fetch<IMetric>(`/dictionary/metric/${id}/`, {
+            environment_id: environmentId,
         }),
-    getNotebook: (id: number, engineId: number) =>
-        ds.save<{ data_doc_id: number }>(`/dictionary/metric/${id}/notebook/`, {
-            engine_id: engineId,
+    // Null when Athena may not read the change log
+    getMetricChanges: (environmentId: number, id: number) =>
+        ds.fetch<IMetricChange[] | null>(`/dictionary/metric/${id}/change/`, {
+            environment_id: environmentId,
         }),
-    getMetricForDataDoc: (dataDocId: number) =>
-        ds.fetch<{ id: number; name: string } | null>(
-            `/dictionary/data_doc/${dataDocId}/metric/`
-        ),
     getSegments: (environmentId: number) =>
         ds.fetch<ISegment[]>('/dictionary/segment/', {
             environment_id: environmentId,
@@ -45,4 +38,46 @@ export const DictionaryResource = {
             environment_id: environmentId,
             table_name: tableName,
         }),
+
+    create: (
+        environmentId: number,
+        kind: DictionaryKind,
+        values: DictionaryValues
+    ) =>
+        ds.save<{ id: number }>(`/dictionary/${kind}/`, {
+            environment_id: environmentId,
+            values,
+        }),
+    update: (
+        environmentId: number,
+        kind: DictionaryKind,
+        { id, version }: { id: number; version: string },
+        values: DictionaryValues,
+        measures?: IMeasure[]
+    ) =>
+        ds.update<null>(`/dictionary/${kind}/${id}/`, {
+            environment_id: environmentId,
+            version,
+            values,
+            measures,
+        }),
+    remove: (
+        environmentId: number,
+        kind: DictionaryKind,
+        { id, version }: { id: number; version: string }
+    ) =>
+        ds.delete(`/dictionary/${kind}/${id}/`, {
+            environment_id: environmentId,
+            version,
+        }),
+
+    getNotebook: (environmentId: number, metricId: number, engineId: number) =>
+        ds.save<{ data_doc_id: number }>(
+            `/dictionary/metric/${metricId}/notebook/`,
+            { environment_id: environmentId, engine_id: engineId }
+        ),
+    getMetricForDataDoc: (dataDocId: number) =>
+        ds.fetch<{ id: number; name: string } | null>(
+            `/dictionary/data_doc/${dataDocId}/metric/`
+        ),
 };

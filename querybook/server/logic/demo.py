@@ -1,3 +1,5 @@
+import json
+
 from app.db import with_session
 
 from const.data_element import (
@@ -10,9 +12,12 @@ from const.user import UserGroup
 from lib.lineage.utils import lineage as lineage_logic
 from logic import (
     admin as admin_logic,
+    certification as certification_logic,
+    edit_map as edit_map_logic,
     environment as environment_logic,
     metastore as m_logic,
     datadoc as data_doc_logic,
+    quality as quality_logic,
     user as user_logic,
     tag as tag_logic,
     data_element as de_logic,
@@ -40,7 +45,7 @@ def set_up_demo(uid: int, session=None):
             "metastore_params": {
                 "connection_string": local_db_conn,
             },
-            "loader": "SqlAlchemyMetastoreLoader",
+            "loader": "AthenaSqlAlchemyMetastoreLoader",
             "acl_control": {},
         },
         commit=False,
@@ -55,6 +60,8 @@ def set_up_demo(uid: int, session=None):
             "executor": "sqlalchemy",
             "executor_params": {
                 "connection_string": local_db_conn,
+                "write_connection_string": local_db_conn,
+                "dictionary_location": "dictionary_",
             },
             "environment_id": environment.id,
             "metastore_id": metastore_id,
@@ -124,6 +131,18 @@ def set_up_demo(uid: int, session=None):
 
     if data_doc_id:
         session.commit()
+        with open("demo/sample_edit_map.json") as sample:
+            edit_map_logic.import_map(
+                environment.id, json.load(sample), session=session
+            )
+        with open("demo/sample_claude_data_queries.json") as sample:
+            certification_logic.import_claude_queries(
+                environment.id, json.load(sample)["queries"], session=session
+            )
+        with open("demo/sample_quality_checks.json") as sample:
+            quality_logic.import_checks(
+                environment.id, json.load(sample)["checks"], session=session
+            )
 
         return {
             "environment": environment.name,
@@ -280,7 +299,7 @@ def create_demo_data_doc(environment_id, engine_id, uid, session=None):
     # create cells
     cell_ids = []
 
-    c_text = '{"blocks":[{"key":"2cd2q","text":"Welcome to Querybook! ","type":"header-one","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"fvpk","text":"This is a demo DataDoc.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"8h6cn","text":"Below are some pre-filled cells for you to interact with.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"e573u","text":"","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"3j5jq","text":"This is a text cell that can be used for creating narratives and note-taking.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"64j14","text":"","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"cgigd","text":"First, click on the Tables section in the left sidebar to look at the tables we have.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"c0ccn","text":"Click on any table and on VIEW TABLE to inspect.","type":"unstyled","depth":0,"inlineStyleRanges":[{"offset":26,"length":10,"style":"BOLD"}],"entityRanges":[],"data":{}},{"key":"a5jq6","text":"To see its relationship to the other tables,  click on the Lineage tab.","type":"unstyled","depth":0,"inlineStyleRanges":[{"offset":59,"length":7,"style":"BOLD"}],"entityRanges":[],"data":{}},{"key":"nfd6","text":"","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"alj0h","text":"Now, let us get started by clicking on the run button in the query cell below.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}'
+    c_text = '{"blocks":[{"key":"2cd2q","text":"Welcome to Athena! ","type":"header-one","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"fvpk","text":"This is a demo DataDoc.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"8h6cn","text":"Below are some pre-filled cells for you to interact with.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"e573u","text":"","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"3j5jq","text":"This is a text cell that can be used for creating narratives and note-taking.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"64j14","text":"","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"cgigd","text":"First, click on the Tables section in the left sidebar to look at the tables we have.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"c0ccn","text":"Click on any table and on VIEW TABLE to inspect.","type":"unstyled","depth":0,"inlineStyleRanges":[{"offset":26,"length":10,"style":"BOLD"}],"entityRanges":[],"data":{}},{"key":"a5jq6","text":"To see its relationship to the other tables,  click on the Lineage tab.","type":"unstyled","depth":0,"inlineStyleRanges":[{"offset":59,"length":7,"style":"BOLD"}],"entityRanges":[],"data":{}},{"key":"nfd6","text":"","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}},{"key":"alj0h","text":"Now, let us get started by clicking on the run button in the query cell below.","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}'
     c_meta = {"collapsed": False}
     c_id = data_doc_logic.create_data_cell(
         cell_type="text", context=c_text, meta=c_meta, commit=False, session=session

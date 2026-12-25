@@ -67,14 +67,15 @@ def test_read_endpoints_check_access_to_the_metastore(
     assert len(graph["relationships"]) == 1
     assert graph["reads_relationships"] is True
 
+    # No test makes this many environments, so it has no dictionary
     response = flask_client.get(
-        base + "core/", query_string={"params": json.dumps({"environment_id": 7})}
+        base + "core/", query_string={"params": json.dumps({"environment_id": 99999})}
     )
     assert response.get_json()["data"] == {"tables": [], "unmatched": []}
     flask_client.post(base + "join_plan/", json={"table_ids": [ids["a"], ids["b"]]})
 
     assert checked == [metastore_id] * 3
-    assert environments == [7]
+    assert environments == [99999]
 
 
 def test_join_plan_returns_joins_or_explains_why_not(flask_client, checked):
@@ -91,7 +92,7 @@ def test_join_plan_returns_joins_or_explains_why_not(flask_client, checked):
 
 
 def test_refresh_needs_an_admin_and_a_loader_that_reads_relationships(
-    flask_client, fake_user, monkeypatch
+    flask_client, fake_user, checked, monkeypatch
 ):
     from tasks_plugin import schema_graph as tasks
 
@@ -108,3 +109,4 @@ def test_refresh_needs_an_admin_and_a_loader_that_reads_relationships(
     assert flask_client.post(refresh.format(plain_id)).status_code == 422
     assert flask_client.post(refresh.format(athena_id)).status_code == 200
     assert queued == [athena_id]
+    assert checked == [plain_id, athena_id]

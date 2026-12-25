@@ -39,7 +39,7 @@ export const Icon: React.FunctionComponent<IIconProps> = React.memo(
 
         return (
             <span className={iconClassName}>
-                {/* Bedrock's 1.75 stroke reads lighter than Lucide's default 2 */}
+                {/* A 1.75 stroke reads lighter than Lucide's default 2 */}
                 <LucideIconComponent
                     strokeWidth={1.75}
                     {...options}

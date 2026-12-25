@@ -130,6 +130,29 @@ sqlalchemy_template = StructFormField(
     ),
 )
 
+# Only query engines ask for these, not metastores
+sqlalchemy_engine_template = StructFormField(
+    *sqlalchemy_template.fields,
+    (
+        "write_connection_string",
+        FormField(
+            hidden=True,
+            helper="""
+<p>Optional. A login that may change data, used only when an admin saves an edit in Athena.</p>
+<p>Queries always use the connection string above, so give that one read-only access.</p>
+<p>Without it, Athena can show the data but not save changes.</p>""",
+        ),
+    ),
+    (
+        "dictionary_location",
+        FormField(
+            helper="""
+<p>Optional. Where this database keeps the metrics dictionary: the schema and the start of the table names.</p>
+<p>For example, **analytics.dictionary_** reads analytics.dictionary_metrics, analytics.dictionary_segments, analytics.dictionary_fields and analytics.dictionary_change_history.</p>""",
+        ),
+    ),
+)
+
 bigquery_template = StructFormField(
     (
         "google_credentials_json",

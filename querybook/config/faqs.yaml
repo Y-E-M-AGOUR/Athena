@@ -83,10 +83,55 @@ faqs:
     - q: 'How do I find out what a metric means?'
       a: |
           <p>
-              Click Metrics in the left sidebar and pick the metric. Its page shows the definition, the owner, the columns it uses and any caveats. The status tells you whether the metric is Draft, Confirmed or Blocked.
+              Click Metrics in the left sidebar and pick the metric. Its page shows the definition, the owner, the columns it uses and any caveats. The status tells you whether the metric is Draft, Needs review, Confirmed or Blocked.
           </p>
           <p>
-              To see the numbers, click Open notebook and run its queries. To change a definition or a query, click Edit on the metric instead of editing the notebook. Saving updates the notebook and adds the change to the change log.
+              To see the numbers, click Open notebook and run its queries. Only admins can change the dictionary. If you're one, click Edit on the metric instead of editing the notebook. Saving updates the notebook and adds the change to the change log.
+          </p>
+    - q: 'How do I know whether a number is certified?'
+      a: |
+          <p>
+              Open a metric and look at its measures. Certified means an admin has signed off on that measure's SQL. Needs review means the SQL has changed since. Expand the measure and click Certification to see who signed off, when, and the SQL they read.
+          </p>
+          <p>
+              Certification, at the bottom of the Metrics sidebar, lists every measure and compares it with the queries certified in Claude Data: certified in both, only in Athena, only in Claude Data, or different. Admins sign off there, and click Certify in Claude to certify a measure in Claude Data under their own account.
+          </p>
+    - q: 'Which fields can be edited, and who can edit them?'
+      a: |
+          <p>
+              Open Who can edit at the bottom of the Metrics sidebar. Each field shows the teams that may edit it and its status: Live, Approved, Proposed or Locked. A Proposed field can't be edited until an admin approves it, and nobody can edit a Locked one. The Schema Explorer shows the same on each table.
+          </p>
+          <p>
+              Click the check next to a field to see whether a change you made would be allowed. You have to be on one of the field's teams, and an admin can add you on the Teams tab. The rules are the same for everyone, admins included, and records are never deleted. Fixes made on the Data quality page follow these rules.
+          </p>
+    - q: 'How do I ask Claude a question about the numbers?'
+      a: |
+          <p>
+              Type it in the box on the home page, or open Ask Claude at the bottom of the Metrics sidebar. Athena finds the definitions that match. If a measure is already certified, it is shown first: open it to run it from its notebook.
+          </p>
+          <p>
+              Click Open in Claude to take your question and those definitions to Claude under your own account. If the text isn't already in Claude's message box, paste it. Claude gets definitions, table and column names and certified SQL. It never gets records or query results. Click What Athena sends to read it first.
+          </p>
+    - q: 'How do I find and fix records with a problem?'
+      a: |
+          <p>
+              Open Data quality at the bottom of the Metrics sidebar. Each check looks for one kind of problem and says which metric it affects and which team owns the fix. Open a check to see the records it flagged and its history. Checks run once a day. Click Message the team to copy a message for Slack with the counts and a link, and no records. If the check names the team's channel and Athena has a Slack token, admins can send it from there.
+          </p>
+          <p>
+              Admins can click Fix on a flagged record, type the new value and a reason, preview the change, and save it. The rules in Who can edit apply, admins included. Every fix is in the Fix log with who made it and why, and Undo puts the old value back. If a rule asks for a reason, Undo asks for one too. When a check suggests values, Save suggested fixes saves them all, each one checked and logged on its own.
+          </p>
+          <p>
+              Admins add checks with Add check. Start from a ready-made check, such as a missing value or a duplicate, give it the table and column, and Athena writes the queries.
+          </p>
+    - q: 'What do people who are not admins see?'
+      a: |
+          <p>
+              Everything, but they can't change anything: only admins add, edit, sign off and fix. If you are an admin, click See Athena as a viewer on the home page to check. Click Back to admin when you are done.
+          </p>
+    - q: 'How do I change how Athena and its charts look?'
+      a: |
+          <p>
+              Click the user icon at the bottom of the left sidebar and open Settings. Pick a theme on the General tab. The Charts tab sets chart colors, gridlines and text size.
           </p>
     - q: 'How do I join tables when I do not know how they connect?'
       a: |

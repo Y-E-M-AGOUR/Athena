@@ -126,8 +126,18 @@ function getQuerybookSidebarTourSteps() {
                     </p>
                     <hr />
                     <p>
-                        Open a metric's notebook to run its queries. Every edit
-                        to a metric is kept in its change log.
+                        Open a metric's notebook to run its queries. Admins can
+                        edit the dictionary here, and every edit to a metric is
+                        kept in its change log.
+                    </p>
+                    <hr />
+                    <p>
+                        At the bottom of its sidebar, Certification shows which
+                        measures an admin has signed off on, Data quality shows
+                        the records that need a fix and lets admins fix them,
+                        and Who can edit shows which fields may be edited and by
+                        whom. Ask Claude takes a question and the definitions
+                        that match it to Claude.
                     </p>
                 </>
             ),

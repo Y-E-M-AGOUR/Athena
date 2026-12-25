@@ -1,0 +1,84 @@
+// Ask Claude. Builds on the dictionary's styles, theme tokens only.
+
+.AskBox {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+
+    input {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 12px;
+        border: 1px solid var(--bg-hover);
+        border-radius: var(--border-radius-sm);
+        background: var(--bg-lightest);
+        color: var(--text-dark);
+        font: inherit;
+
+        &:focus {
+            outline: none;
+            border-color: var(--color-accent);
+        }
+    }
+}
+
+.Ask .AskBox {
+    margin-top: 20px;
+}
+
+.Ask-section {
+    margin-top: 28px;
+
+    h2 {
+        font-size: var(--med-text-size);
+        font-weight: var(--bold-font);
+        color: var(--text-dark);
+    }
+
+    .DictionaryForm-actions {
+        justify-content: flex-start;
+        margin-top: 12px;
+    }
+}
+
+.Ask-answer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: baseline;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: var(--border-radius-sm);
+    background: var(--bg-light);
+    color: var(--text);
+
+    &:hover {
+        background: var(--bg-hover);
+    }
+}
+
+.Ask-answer-name {
+    font-weight: var(--bold-font);
+    color: var(--text-dark);
+}
+
+.Ask-details {
+    margin-top: 16px;
+
+    summary {
+        cursor: pointer;
+        color: var(--text-light);
+    }
+}
+
+.Ask-prompt {
+    max-height: 360px;
+    margin-top: 8px;
+    padding: 12px;
+    overflow: auto;
+    border-radius: var(--border-radius-sm);
+    background: var(--bg-light);
+    font-size: var(--small-text-size);
+    white-space: pre-wrap;
+    word-break: break-word;
+}

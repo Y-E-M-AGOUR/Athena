@@ -1,5 +1,9 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 
+import { RuleList, EditStatusPill } from 'components/EditMap/EditMapPage';
+
+import { IEditField } from 'const/editMap';
 import {
     formatBytes,
     ICoreMetric,
@@ -8,7 +12,10 @@ import {
     IGraphTable,
     qualifiedName,
 } from 'const/schemaGraph';
+import { useResource } from 'hooks/useResource';
 import { navigateWithinEnv } from 'lib/utils/query-string';
+import { currentEnvironmentSelector } from 'redux/environment/selector';
+import { EditMapResource } from 'resource/editMap';
 import { IconButton } from 'ui/Button/IconButton';
 import { Tabs } from 'ui/Tabs/Tabs';
 
@@ -50,6 +57,20 @@ export const TableDrawer: React.FC<IProps> = ({
         outgoing.flatMap((r) => r.from_columns.map((c) => [c, r.kind]))
     );
     const primaryKey = new Set(table.primary_key);
+    const environment = useSelector(currentEnvironmentSelector);
+    const tableName = qualifiedName(table);
+    const getEditMap = React.useCallback(
+        () => EditMapResource.get(environment.id, tableName),
+        [environment.id, tableName]
+    );
+    // Who can edit this table's fields, and under which rules
+    const { data: editMap } = useResource(getEditMap);
+    const editFields = new Map(
+        (editMap?.fields ?? []).map((field) => [field.column_name, field])
+    );
+    const teamNames = new Map(
+        (editMap?.teams ?? []).map((team) => [team.id, team.name])
+    );
 
     return (
         <aside className="SchemaDrawer" aria-label={qualifiedName(table)}>
@@ -168,6 +189,24 @@ export const TableDrawer: React.FC<IProps> = ({
                             onFocus={onFocus}
                         />
 
+                        {editMap?.rules.length > 0 && (
+                            <>
+                                <h3>Edit rules · {editMap.rules.length}</h3>
+                                <RuleList rules={editMap.rules} />
+                                <button
+                                    type="button"
+                                    className="SchemaDrawer-open"
+                                    onClick={() =>
+                                        navigateWithinEnv(
+                                            '/dictionary/who_can_edit/'
+                                        )
+                                    }
+                                >
+                                    Open who can edit
+                                </button>
+                            </>
+                        )}
+
                         <h3>Columns · {table.columns.length}</h3>
                         <table className="SchemaDrawer-columns">
                             <tbody>
@@ -197,6 +236,20 @@ export const TableDrawer: React.FC<IProps> = ({
                                         <td className="mono SchemaDrawer-type">
                                             {column.type}
                                         </td>
+                                        {editFields.size > 0 && (
+                                            <td className="SchemaDrawer-edit">
+                                                {editFields.has(
+                                                    column.name
+                                                ) && (
+                                                    <EditCell
+                                                        field={editFields.get(
+                                                            column.name
+                                                        )}
+                                                        teamNames={teamNames}
+                                                    />
+                                                )}
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>
@@ -205,6 +258,23 @@ export const TableDrawer: React.FC<IProps> = ({
                 )}
             </div>
         </aside>
+    );
+};
+
+// Whether a column can be edited outside its app, and by whom
+const EditCell: React.FC<{
+    field: IEditField;
+    teamNames: Map<number, string>;
+}> = ({ field, teamNames }) => {
+    const teams = field.team_ids.map((id) => teamNames.get(id)).join(', ');
+    return (
+        <span
+            title={[teams && `Edited by ${teams}`, field.reach, field.note]
+                .filter(Boolean)
+                .join('. ')}
+        >
+            <EditStatusPill status={field.status} />
+        </span>
     );
 };
 

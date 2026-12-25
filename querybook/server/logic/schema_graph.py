@@ -8,7 +8,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from app.db import with_session
 from const.db import now
-from models.dictionary import DictionaryMetric, DictionaryMetricColumn
+from logic import dictionary as dictionary_logic
 from models.metastore import DataSchema, DataTable, DataTableColumn
 from models.schema_graph import (
     DataTableGraphInfo,
@@ -234,6 +234,31 @@ def get_schema_graph(metastore_id: int, session=None):
 
 
 @with_session
+def get_links_between(metastore_id: int, table_names, session=None) -> List[str]:
+    """How these tables link to each other, one `a.x = b.y` for each
+    relationship between two of them."""
+    ids = _table_ids_by_name(metastore_id, session)
+    names = {table_id: ".".join(name) for name, table_id in ids.items()}
+    wanted = {resolve_table_name(name, ids) for name in table_names} - {None}
+    relationships = (
+        session.query(DataTableRelationship)
+        .filter_by(metastore_id=metastore_id)
+        .filter(
+            DataTableRelationship.from_table_id.in_(wanted),
+            DataTableRelationship.to_table_id.in_(wanted),
+        )
+    )
+    return sorted(
+        " and ".join(
+            f"{names[link.from_table_id]}.{from_column} = "
+            f"{names[link.to_table_id]}.{to_column}"
+            for from_column, to_column in zip(link.from_columns, link.to_columns)
+        )
+        for link in relationships
+    )
+
+
+@with_session
 def get_unreadable_columns(table_id: int, session=None) -> List[str]:
     row = (
         session.query(DataTableGraphInfo.unreadable_columns)
@@ -259,29 +284,22 @@ def resolve_table_name(name: str, ids: Dict[TableName, int]) -> Optional[int]:
 def get_core_tables(metastore_id: int, environment_id: int, session=None):
     """Tables the environment's dictionary metrics read, each with the metrics
     that use it, plus the table names that match nothing in this metastore."""
+    store = dictionary_logic.find_store(environment_id, session=session)
+    if store is None:
+        return {"tables": [], "unmatched": []}
+
     ids = _table_ids_by_name(metastore_id, session)
     metrics_by_table: Dict[int, Dict[int, dict]] = {}
-    unmatched = set()
-    rows = (
-        session.query(
-            DictionaryMetricColumn.table_name,
-            DictionaryMetric.id,
-            DictionaryMetric.name,
-            DictionaryMetric.area,
-        )
-        .join(DictionaryMetric, DictionaryMetric.id == DictionaryMetricColumn.metric_id)
-        .filter(DictionaryMetric.environment_id == environment_id)
-    )
-    for table_name, metric_id, name, area in rows:
+    unmatched = []
+    for table_name, metrics in dictionary_logic.get_metrics_by_table(store).items():
         table_id = resolve_table_name(table_name, ids)
         if table_id is None:
-            unmatched.add(table_name)
+            unmatched.append(table_name)
             continue
-        metrics_by_table.setdefault(table_id, {})[metric_id] = {
-            "id": metric_id,
-            "name": name,
-            "area": area,
-        }
+        for metric in metrics:
+            metrics_by_table.setdefault(table_id, {})[metric["id"]] = {
+                key: metric[key] for key in ("id", "name", "area")
+            }
     return {
         "tables": [
             {

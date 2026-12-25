@@ -6,15 +6,34 @@ on:
         paths:
             - '**.py'
             - 'requirements/**/*.txt'
+            - 'demo/**'
+            - '.github/workflows/pythontests.yml'
     pull_request:
         paths:
             - '**.py'
             - 'requirements/**/*.txt'
+            - 'demo/**'
+            - '.github/workflows/pythontests.yml'
+    workflow_dispatch:
+permissions:
+    contents: read
 jobs:
     pythontests:
         runs-on: ubuntu-latest
+        services:
+            # Used only by the metrics dictionary tests
+            postgres:
+                image: postgres:16-alpine
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 5s
+                    --health-retries 10
         steps:
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@v6
             - name: Install libs
               run: >
                   sudo apt-get update && DEBIAN_FRONTEND=noninteractive sudo apt-get install --no-install-recommends -y --allow-downgrades --allow-remove-essential --allow-change-held-packages
@@ -23,10 +42,10 @@ jobs:
                   build-essential
                   libssl-dev
                   libldap2-dev
-            - uses: actions/setup-python@v2
+            - uses: actions/setup-python@v6
               with:
                   python-version: '3.10'
-            - uses: actions/cache@v4
+            - uses: actions/cache@v5
               id: pip-cache
               with:
                   path: ~/.cache/pip
@@ -40,3 +59,5 @@ jobs:
                   pip install -r requirements/base.txt
                   pip install -r requirements/test.txt
             - run: PYTHONPATH=querybook/server:plugins ./querybook/scripts/run_test --python
+              env:
+                  DICTIONARY_TEST_POSTGRES: postgresql://postgres@localhost/postgres

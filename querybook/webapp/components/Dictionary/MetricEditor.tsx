@@ -3,8 +3,6 @@ import toast from 'react-hot-toast';
 import { useSelector } from 'react-redux';
 
 import {
-    DICTIONARY_STATUSES,
-    DictionaryStatus,
     IMeasure,
     IMetric,
     IMetricFields,
@@ -14,47 +12,40 @@ import { currentEnvironmentSelector } from 'redux/environment/selector';
 import { Button } from 'ui/Button/Button';
 import { Icon } from 'ui/Icon/Icon';
 
-import { useMetricList } from './useMetricList';
-
-const StatusSelect: React.FC<{
-    value: DictionaryStatus;
-    onChange: (status: DictionaryStatus) => void;
-    id?: string;
-}> = ({ value, onChange, id }) => (
-    <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value as DictionaryStatus)}
-    >
-        {DICTIONARY_STATUSES.map((status) => (
-            <option key={status} value={status}>
-                {STATUS_LABELS[status]}
-            </option>
-        ))}
-    </select>
-);
+import { StatusSelect } from './StatusSelect';
+import { useDictionary } from './useDictionary';
+import { ViewOnlyNote } from './ViewOnlyNote';
 
 export const MetricEditor: React.FC<{
     metric: IMetric;
     onCancel: () => void;
+    onRemove: () => void;
     onSave: (
-        id: number,
         fields: Partial<IMetricFields>,
         measures: IMeasure[]
     ) => Promise<void>;
-}> = ({ metric, onCancel, onSave }) => {
+}> = ({ metric, onCancel, onRemove, onSave }) => {
     const environment = useSelector(currentEnvironmentSelector);
-    const { metrics } = useMetricList(environment.id);
+    const { data: dictionary } = useDictionary(environment.id);
     const areas = useMemo(
-        () => [...new Set(metrics.map((m) => m.area).filter(Boolean))].sort(),
-        [metrics]
+        () =>
+            [
+                ...new Set(
+                    (dictionary?.metrics ?? [])
+                        .map((m) => m.area)
+                        .filter(Boolean)
+                ),
+            ].sort(),
+        [dictionary]
     );
 
     const [fields, setFields] = useState<IMetricFields>(() => ({
         name: metric.name,
         area: metric.area,
+        subdomain: metric.subdomain,
         status: metric.status,
         is_north_star: metric.is_north_star,
+        hidden: metric.hidden,
         owner: metric.owner,
         team: metric.team,
         definition: metric.definition,
@@ -93,8 +84,9 @@ export const MetricEditor: React.FC<{
         );
         setSaving(true);
         try {
-            await onSave(metric.id, changed, measures);
+            await onSave(changed, measures);
         } catch {
+            // The reason is already on screen. Keep what was typed.
             setSaving(false);
         }
     };
@@ -108,6 +100,7 @@ export const MetricEditor: React.FC<{
                     <Icon name="ChevronRight" size={14} />
                     Editing
                 </div>
+                {!metric.can_save && <ViewOnlyNote />}
                 <div className="DictionaryField">
                     <label htmlFor="metric-name">Name</label>
                     <input
@@ -123,6 +116,7 @@ export const MetricEditor: React.FC<{
                         <StatusSelect
                             id="metric-status"
                             value={fields.status}
+                            labels={STATUS_LABELS}
                             onChange={(status) => setField('status', status)}
                         />
                     </div>
@@ -139,6 +133,16 @@ export const MetricEditor: React.FC<{
                                 <option key={area} value={area} />
                             ))}
                         </datalist>
+                    </div>
+                    <div className="DictionaryField">
+                        <label htmlFor="metric-subdomain">Subdomain</label>
+                        <input
+                            id="metric-subdomain"
+                            value={fields.subdomain ?? ''}
+                            onChange={(e) =>
+                                setField('subdomain', e.target.value)
+                            }
+                        />
                     </div>
                     <div className="DictionaryField">
                         <label htmlFor="metric-team">Team</label>
@@ -166,6 +170,14 @@ export const MetricEditor: React.FC<{
                         }
                     />
                     North star metric
+                </label>
+                <label className="MetricEditor-check">
+                    <input
+                        type="checkbox"
+                        checked={fields.hidden}
+                        onChange={(e) => setField('hidden', e.target.checked)}
+                    />
+                    Hide from the metrics list
                 </label>
                 <div className="DictionaryField">
                     <label htmlFor="metric-definition">
@@ -206,7 +218,7 @@ export const MetricEditor: React.FC<{
                 <h2 className="MetricEditor-measures">Measures</h2>
                 {measures.map((measure, index) => (
                     <div
-                        key={measure.id ?? `new-${index}`}
+                        key={measure.key ?? `new-${index}`}
                         className="MetricEditor-measure"
                     >
                         <div className="MetricEditor-measure-head">
@@ -220,6 +232,7 @@ export const MetricEditor: React.FC<{
                             />
                             <StatusSelect
                                 value={measure.status}
+                                labels={STATUS_LABELS}
                                 onChange={(status) =>
                                     setMeasure(index, { status })
                                 }
@@ -256,6 +269,32 @@ export const MetricEditor: React.FC<{
                                 setMeasure(index, { sql_query: e.target.value })
                             }
                         />
+                        <div className="MetricEditor-checks">
+                            <label className="MetricEditor-check">
+                                <input
+                                    type="checkbox"
+                                    checked={measure.is_rate}
+                                    onChange={(e) =>
+                                        setMeasure(index, {
+                                            is_rate: e.target.checked,
+                                        })
+                                    }
+                                />
+                                This is a rate
+                            </label>
+                            <label className="MetricEditor-check">
+                                <input
+                                    type="checkbox"
+                                    checked={measure.hidden}
+                                    onChange={(e) =>
+                                        setMeasure(index, {
+                                            hidden: e.target.checked,
+                                        })
+                                    }
+                                />
+                                Hide this measure
+                            </label>
+                        </div>
                     </div>
                 ))}
                 <Button
@@ -268,6 +307,7 @@ export const MetricEditor: React.FC<{
                                 label: '',
                                 status: 'draft',
                                 is_rate: false,
+                                hidden: false,
                                 definition: '',
                                 sql_query: '',
                             },
@@ -276,6 +316,12 @@ export const MetricEditor: React.FC<{
                 />
 
                 <div className="MetricEditor-savebar">
+                    <Button
+                        icon="Trash"
+                        title="Remove"
+                        theme="text"
+                        onClick={onRemove}
+                    />
                     <span className="MetricEditor-savebar-note">
                         Saving updates the dictionary and this metric's
                         notebook, and records the change.

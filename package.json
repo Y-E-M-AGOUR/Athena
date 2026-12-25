@@ -14,7 +14,7 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+ssh://git@github.com:pinterest/querybook.git"
+        "url": "git+https://github.com/Y-E-M-AGOUR/Athena.git"
     },
     "keywords": [
         "querybook",
@@ -23,11 +23,11 @@
         "hive",
         "presto"
     ],
-    "author": "Analytics Platform",
+    "author": "Athena contributors, based on Querybook by Pinterest",
     "bugs": {
-        "url": "https://github.com/pinterest/querybook/issues"
+        "url": "https://github.com/Y-E-M-AGOUR/Athena/issues"
     },
-    "homepage": "https://github.com/pinterest/querybook",
+    "homepage": "https://github.com/Y-E-M-AGOUR/Athena#readme",
     "engines": {
         "node": ">=18.0.0"
     },

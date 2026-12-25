@@ -1,0 +1,28 @@
+{
+    "queries": [
+        {
+            "id": "average-happiness-score",
+            "title": "Average happiness score",
+            "description": "Dictionary: Happiness score › Average score",
+            "metric": "Happiness score",
+            "measure": "Average score",
+            "sql": "SELECT ROUND(AVG(Score), 2) AS average_score\nFROM world_happiness_2019"
+        },
+        {
+            "id": "ten-happiest-countries",
+            "title": "Ten happiest countries",
+            "description": "Dictionary: Happiness score › Ten happiest countries",
+            "metric": "Happiness score",
+            "measure": "Ten happiest countries",
+            "sql": "SELECT Country, Score\nFROM world_happiness_2019\nORDER BY Score DESC\nLIMIT 10"
+        },
+        {
+            "id": "countries-surveyed",
+            "title": "Countries surveyed",
+            "description": "Dictionary: Coverage › Countries surveyed",
+            "metric": "Coverage",
+            "measure": "Countries surveyed",
+            "sql": "SELECT COUNT(*) AS countries\nFROM world_happiness_2019"
+        }
+    ]
+}

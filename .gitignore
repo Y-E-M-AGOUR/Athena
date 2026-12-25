@@ -55,7 +55,13 @@ build
 requirements/local.txt
 
 # Athena: local secrets and credentials (never commit)
-.athena.env
+.athena.env*
+!.athena.env.example
+querybook/config/querybook_config.yaml
+*.pem
+*.key
+# Athena: your own import files (edit map, certified queries, quality checks)
+private/
 *service-account*.json
 *credentials*.json
 *client_secret*.json

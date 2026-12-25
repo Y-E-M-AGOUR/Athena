@@ -1,25 +1,17 @@
-import { describeChange, IMetricChange } from 'const/dictionary';
-
-function change(field: string, newValue: string = null): IMetricChange {
-    return {
-        id: 1,
-        uid: 1,
-        created_at: 0,
-        field,
-        old_value: null,
-        new_value: newValue,
-    };
-}
+import { describeChange } from 'const/dictionary';
 
 describe('describeChange', () => {
     test.each([
-        [change('owner'), 'Owner edited'],
-        [change('status', 'confirmed'), 'Status set to Confirmed'],
-        [change('measure:Placed:added'), 'Measure added: Placed'],
-        [change('measure:Placed:removed'), 'Measure removed: Placed'],
+        ['owner', 'Owner edited'],
+        ['source_of_truth', 'Source of truth edited'],
+        ['status', 'Status set to Needs review'],
+        ['added', 'Metric added'],
+        ['measures', 'Measures reordered'],
+        ['measure:Placed:added', 'Measure added: Placed'],
+        ['measure:Placed:removed', 'Measure removed: Placed'],
         // Measure names can contain colons
-        [change('measure:Rate: L3:sql_query'), 'Rate: L3: SQL edited'],
-    ])('%j', (input, expected) => {
-        expect(describeChange(input)).toBe(expected);
+        ['measure:Rate: L3:sql_query', 'Rate: L3: SQL edited'],
+    ])('%s', (change, expected) => {
+        expect(describeChange(change, 'needs_review')).toBe(expected);
     });
 });
