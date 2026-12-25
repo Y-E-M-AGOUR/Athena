@@ -65,7 +65,16 @@ def test_the_summary_counts_what_is_certified_and_what_needs_a_fix(home):
         "certified": 1,
         "needs_review": 1,
     }
-    assert summary["quality"] == {"checks": 4, "failing_checks": 1, "flagged": 2}
+    quality = summary["quality"]
+    (top,) = quality.pop("top")
+    assert quality == {
+        "checks": 4,
+        "failing_checks": 1,
+        "flagged": 2,
+        "fixed_this_month": 0,
+    }
+    assert (top["name"], top["owner_team"], top["flagged"]) == ("No city", None, 2)
+    assert summary["access"] == {"teams": 0, "fields": 0}
 
 
 def test_recent_changes_list_edits_sign_offs_and_fixes_newest_first(home):
@@ -120,7 +129,14 @@ def test_the_page_still_loads_when_the_dictionary_cannot_be_read(db_engine, tmp_
 
     assert summary == {
         "dictionary": None,
-        "quality": {"checks": 1, "failing_checks": 0, "flagged": 0},
+        "quality": {
+            "checks": 1,
+            "failing_checks": 0,
+            "flagged": 0,
+            "fixed_this_month": 0,
+            "top": [],
+        },
+        "access": {"teams": 0, "fields": 0},
         "changes": [],
     }
 
@@ -130,6 +146,13 @@ def test_an_environment_with_no_dictionary_has_only_its_checks(db_engine, tmp_pa
 
     assert logic.get_summary(environment_id) == {
         "dictionary": None,
-        "quality": {"checks": 0, "failing_checks": 0, "flagged": 0},
+        "quality": {
+            "checks": 0,
+            "failing_checks": 0,
+            "flagged": 0,
+            "fixed_this_month": 0,
+            "top": [],
+        },
+        "access": {"teams": 0, "fields": 0},
         "changes": [],
     }

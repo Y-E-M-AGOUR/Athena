@@ -115,10 +115,18 @@ faqs:
     - q: 'How do I find and fix records with a problem?'
       a: |
           <p>
-              Open Data quality at the bottom of the Metrics sidebar. Each check looks for one kind of problem and says which metric it affects and which team owns the fix. Open a check to see the records it flagged and its history. Checks run once a day. Click Message the team to copy a message for Slack with the counts and a link, and no records.
+              Open Data quality at the bottom of the Metrics sidebar. Each check looks for one kind of problem and says which metric it affects and which team owns the fix. Open a check to see the records it flagged and its history. Checks run once a day. Click Message the team to copy a message for Slack with the counts and a link, and no records. If the check names the team's channel and Athena has a Slack token, admins can send it from there.
           </p>
           <p>
-              Admins can click Fix on a flagged record, type the new value and a reason, preview the change, and save it. The rules in Who can edit apply, admins included. Every fix is in the Fix log with who made it and why, and Undo puts the old value back. If a rule asks for a reason, Undo asks for one too.
+              Admins can click Fix on a flagged record, type the new value and a reason, preview the change, and save it. The rules in Who can edit apply, admins included. Every fix is in the Fix log with who made it and why, and Undo puts the old value back. If a rule asks for a reason, Undo asks for one too. When a check suggests values, Save suggested fixes saves them all, each one checked and logged on its own.
+          </p>
+          <p>
+              Admins add checks with Add check. Start from a ready-made check, such as a missing value or a duplicate, give it the table and column, and Athena writes the queries.
+          </p>
+    - q: 'What do people who are not admins see?'
+      a: |
+          <p>
+              Everything, but they can't change anything: only admins add, edit, sign off and fix. If you are an admin, click See Athena as a viewer on the home page to check. Click Back to admin when you are done.
           </p>
     - q: 'How do I change how Athena and its charts look?'
       a: |

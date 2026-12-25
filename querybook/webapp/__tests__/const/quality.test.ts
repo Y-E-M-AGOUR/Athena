@@ -1,6 +1,7 @@
 import {
     formatShare,
-    getSlackMessage,
+    getSuggestion,
+    CHECK_TEMPLATES,
     groupByMetric,
     IQualityCheck,
     NO_METRIC,
@@ -27,6 +28,9 @@ function check(
         fix_table: null,
         fix_key: null,
         fix_columns: [],
+        slack_channel: null,
+        alerted_at: null,
+        alerted_by: null,
         runs:
             failing === undefined
                 ? []
@@ -104,52 +108,67 @@ describe('formatShare', () => {
     });
 });
 
-describe('getSlackMessage', () => {
-    const link = 'https://athena.example.org/demo/dictionary/quality/?check=1';
+describe('getSuggestion', () => {
+    const fixes = { fix_columns: ['left_on', 'Status'] };
 
-    it('gives the counts, the reason, the fix and the link', () => {
-        const message = getSlackMessage(
-            check(
-                {
-                    metric_name: 'Completion',
-                    owner_team: 'Coaches',
-                    description: 'They still count as enrolled.',
-                    suggested_fix: 'Enter the last day attended.',
-                },
-                4,
-                120
-            ),
-            link
+    it('reads the suggested value of each column the check can fix', () => {
+        expect(
+            getSuggestion(
+                fixes,
+                ['id', 'suggested_left_on', 'SUGGESTED_STATUS', 'suggested_x'],
+                [7, '2026-02-10', 'left', 'ignored']
+            )
+        ).toEqual({ left_on: '2026-02-10', Status: 'left' });
+    });
+
+    it('leaves out a column with nothing suggested', () => {
+        expect(
+            getSuggestion(fixes, ['id', 'suggested_left_on'], [7, null])
+        ).toEqual({});
+        expect(getSuggestion(fixes, ['id'], [7])).toEqual({});
+    });
+});
+
+describe('CHECK_TEMPLATES', () => {
+    const build = (key: string, extra = '') =>
+        CHECK_TEMPLATES.find((template) => template.key === key).build(
+            'main.people',
+            'city',
+            extra
         );
 
-        expect(message).toBe(
-            [
-                '*Data quality: Left with no leave date*',
-                'For: Coaches',
-                'Flagged: 4 of 120 records. This affects Completion.',
-                'Why it matters: They still count as enrolled.',
-                'Suggested fix: Enter the last day attended.',
-                `See the records in Athena: ${link}`,
-            ].join('\n')
+    it('writes a query that finds the records and one that counts them', () => {
+        expect(build('missing')).toEqual({
+            name: 'main.people: no city',
+            description: 'city is empty on these records.',
+            sql_query: 'select * from main.people where city is null',
+            total_sql: 'select count(*) from main.people',
+        });
+    });
+
+    it('quotes the allowed values', () => {
+        expect(build('allowed', "Lima, O'Higgins ,").sql_query).toBe(
+            "select * from main.people where city not in ('Lima', 'O''Higgins')"
         );
     });
 
-    it('leaves out what the check does not have', () => {
-        expect(getSlackMessage(check({}, 1), link)).toBe(
-            [
-                '*Data quality: Left with no leave date*',
-                'Flagged: 1 record.',
-                `See the records in Athena: ${link}`,
-            ].join('\n')
+    it('splits where a link points into its table and column', () => {
+        expect(build('orphan', 'main.city.name').sql_query).toBe(
+            'select t.* from main.people t where t.city is not null and not exists (select 1 from main.city o where o.name = t.city)'
         );
-        expect(getSlackMessage(check({}), link)).toContain(
-            'It has not run yet.'
-        );
-        expect(getSlackMessage(check({}, 3, 10, 'refused'), link)).toContain(
-            "Its last run couldn't finish."
-        );
-        expect(getSlackMessage(check({}, 1204, 30000), link)).toContain(
-            'Flagged: 1,204 of 30,000 records.'
-        );
+    });
+
+    it('writes one statement that reads, for every template', () => {
+        for (const template of CHECK_TEMPLATES) {
+            const { sql_query: query, total_sql: total } = template.build(
+                'main.people',
+                'city',
+                'main.city.name'
+            );
+            for (const sql of [query, total]) {
+                expect(sql).toMatch(/^select /);
+                expect(sql).not.toContain(';');
+            }
+        }
     });
 });

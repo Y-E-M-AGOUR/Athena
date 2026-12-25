@@ -2,6 +2,11 @@ import React, { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
 import { AskBox } from 'components/Ask/AskBox';
+import {
+    setSeeAsViewer,
+    useIsAdmin,
+    useSeeAsViewer,
+} from 'components/Dictionary/useDictionary';
 import { IHomeChange, IHomeSummary } from 'const/ask';
 import { ago, countOf } from 'const/dictionary';
 import { useResource } from 'hooks/useResource';
@@ -58,7 +63,7 @@ function getChangeLink(envName: string, change: IHomeChange) {
 
 const Stats: React.FC<{ envName: string; summary: IHomeSummary }> = ({
     envName,
-    summary: { dictionary, quality },
+    summary: { dictionary, quality, access },
 }) => (
     <div className="AthenaHome-stats">
         {dictionary && (
@@ -88,6 +93,28 @@ const Stats: React.FC<{ envName: string; summary: IHomeSummary }> = ({
                     : 'No checks yet'
             }
         />
+        <Stat
+            to={`/${envName}/dictionary/quality/`}
+            value={quality.fixed_this_month.toLocaleString()}
+            label={
+                quality.fixed_this_month === 1
+                    ? 'Record fixed this month'
+                    : 'Records fixed this month'
+            }
+            note="Each one is in the fix log"
+        />
+        {access.fields > 0 && (
+            <Stat
+                to={`/${envName}/dictionary/who_can_edit/`}
+                value={access.teams.toLocaleString()}
+                label={
+                    access.teams === 1
+                        ? 'Team that can edit'
+                        : 'Teams that can edit'
+                }
+                note={`Across ${countOf(access.fields, 'field')}`}
+            />
+        )}
     </div>
 );
 
@@ -103,6 +130,8 @@ export const AthenaHome: React.FC = () => {
     const envName = environment.name;
     // Ask Claude and Certification read the dictionary
     const hasDictionary = !!summary?.dictionary;
+    const isAdmin = useIsAdmin();
+    const seeAsViewer = useSeeAsViewer();
 
     return (
         <div className="AthenaHome">
@@ -143,6 +172,42 @@ export const AthenaHome: React.FC = () => {
                     </Link>
                 ))}
             </div>
+            {isAdmin && !seeAsViewer && (
+                <div className="AthenaHome-viewer">
+                    Admins can add, change and fix things. Everyone else can
+                    only look.{' '}
+                    <button type="button" onClick={() => setSeeAsViewer(true)}>
+                        See Athena as a viewer
+                    </button>
+                </div>
+            )}
+            {summary?.quality.top.length > 0 && (
+                <>
+                    <div className="Landing-section-title">Needs a fix</div>
+                    <div className="AthenaHome-changes">
+                        {summary.quality.top.map((check) => (
+                            <div key={check.id} className="AthenaHome-change">
+                                <span>
+                                    <Link
+                                        to={`/${envName}/dictionary/quality/?check=${check.id}`}
+                                    >
+                                        {check.name}
+                                    </Link>
+                                    {check.owner_team && (
+                                        <span className="AthenaHome-change-time">
+                                            {' '}
+                                            {check.owner_team}
+                                        </span>
+                                    )}
+                                </span>
+                                <span className="AthenaHome-change-time">
+                                    {countOf(check.flagged, 'record')}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
             {summary?.changes.length > 0 && (
                 <>
                     <div className="Landing-section-title">Recent changes</div>

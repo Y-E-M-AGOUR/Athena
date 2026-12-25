@@ -91,3 +91,49 @@
 .AthenaHome-change-time {
     flex: none;
 }
+
+.AthenaHome-viewer {
+    margin-top: 12px;
+    font-size: var(--small-text-size);
+    color: var(--text-light);
+
+    button {
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        color: var(--color-accent-dark);
+        cursor: pointer;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+.ViewerBanner {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    z-index: 500;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: var(--border-radius-sm);
+    background: var(--color-accent-dark);
+    color: var(--bg);
+    font-size: var(--small-text-size);
+    box-shadow: var(--box-shadow);
+    transform: translateX(-50%);
+
+    button {
+        padding: 2px 8px;
+        border: 1px solid currentColor;
+        border-radius: var(--border-radius-sm);
+        background: none;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+    }
+}

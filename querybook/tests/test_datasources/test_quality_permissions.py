@@ -27,6 +27,7 @@ EDITS = [
     ("post", "/ds/quality/check/{check}/fix/preview/", {"key_value": 1}),
     ("post", "/ds/quality/check/{check}/fix/", FIX),
     ("post", "/ds/quality/edit/{edit}/undo/", {}),
+    ("post", "/ds/quality/check/{check}/alert/", {}),
 ]
 READS = ["/ds/quality/", "/ds/quality/check/{check}/", "/ds/quality/edits/"]
 
@@ -128,7 +129,7 @@ def test_an_undo_reruns_its_check(flask_client, quality, sign_in):
     _send(flask_client, "post", "/ds/quality/edit/{edit}/undo/", quality, {})
 
     assert quality.city(2) is None
-    check = logic.get_check(quality.environment_id, quality.check_id)
+    check = logic.get_check(quality.environment_id, quality.check_id, "")
     assert check["run"]["rows"] == [[1], [2]]
 
 
@@ -196,3 +197,38 @@ def test_invalid_requests_are_refused(flask_client, quality, sign_in, url, body)
     assert response.status_code == 422
     assert len(logic.get_checks(quality.environment_id)["checks"]) == 1
     assert quality.city(1) is None
+
+
+def test_only_admins_save_suggested_fixes(flask_client, quality, sign_in):
+    logic.update_check(
+        quality.environment_id,
+        quality.check_id,
+        {
+            "sql_query": "select id, 'Lima' as suggested_city from people "
+            "where city is null"
+        },
+    )
+    logic.run_check(quality.environment_id, quality.check_id, "Ana Diaz")
+    url = "/ds/quality/check/{check}/fix/suggested/"
+
+    sign_in([quality.environment_id], is_admin=False)
+    assert _send(flask_client, "post", url, quality, {}).status_code == 403
+    assert quality.city(1) is None
+
+    sign_in([quality.environment_id], is_admin=True)
+    saved = _send(flask_client, "post", url, quality, {}).get_json()["data"]
+
+    assert saved == {"saved": 1, "refused": []}
+    assert quality.city(1) == "Lima"
+    check = logic.get_check(quality.environment_id, quality.check_id, "")
+    assert check["run"]["failing_count"] == 0
+
+
+def test_the_message_links_to_the_check_in_its_environment(
+    flask_client, quality, sign_in
+):
+    sign_in([quality.environment_id], is_admin=False)
+
+    check = _read(flask_client, "/ds/quality/check/{check}/", quality).get_json()
+
+    assert f"/dictionary/quality/?check={quality.check_id}" in check["data"]["message"]

@@ -14,6 +14,7 @@ from logic import schedule as schedule_logic
 from tests.dictionary_fixtures import POSTGRES_URL, make_environment
 
 ANA = ["ana@example.org"]
+LINK = "https://athena.example.org/demo/dictionary/quality/?check=1"
 ROWS = [
     {"id": 1, "name": "Ana", "status": "active", "left_on": None},
     {"id": 2, "name": "Ben", "status": "left", "left_on": None},
@@ -154,7 +155,7 @@ def test_only_the_latest_run_keeps_its_records(records, monkeypatch):
     logic.run_check(records.environment_id, check_id, "Ana Diaz")
     logic.run_check(records.environment_id, check_id, "Ben")
 
-    check = logic.get_check(records.environment_id, check_id)
+    check = logic.get_check(records.environment_id, check_id, LINK)
     assert check["run"]["rows"] == [[2, "Ben"]]
     assert check["run"]["failing_count"] == 2
     (listed,) = logic.get_checks(records.environment_id)["checks"]
@@ -508,7 +509,9 @@ def test_checks_of_another_environment_are_out_of_reach(records):
     other = make_environment(records.url, "d_")[0]
 
     for use in (
-        lambda: logic.get_check(other, check_id),
+        lambda: logic.get_check(other, check_id, LINK),
+        lambda: logic.save_suggested_fixes(other, check_id, None, "Ana Diaz", ANA),
+        lambda: logic.alert_team(other, check_id, LINK, "Ana Diaz", False),
         lambda: logic.run_check(other, check_id, "Ana Diaz"),
         lambda: logic.update_check(other, check_id, {"name": "Mine"}),
         lambda: logic.delete_check(other, check_id),
@@ -517,3 +520,148 @@ def test_checks_of_another_environment_are_out_of_reach(records):
         with pytest.raises(logic.QualityError, match="no longer there"):
             use()
     assert logic.get_checks(other)["checks"] == []
+
+
+def _suggesting(records, **values):
+    """A check whose rows suggest a leave date for Ben, and none for Cy."""
+    return records.add_check(
+        sql_query=f"select id, name, case when id = 2 then '2026-02-10' end "
+        f"as suggested_left_on from {records.table} "
+        "where status = 'left' and left_on is null order by id",
+        **values,
+    )
+
+
+def test_the_suggested_fixes_are_saved_one_record_at_a_time(records):
+    check_id = _suggesting(records)
+
+    result = logic.save_suggested_fixes(
+        records.environment_id, check_id, "Last class attended", "Ana Diaz", ANA
+    )
+
+    assert result == {"saved": 1, "refused": []}
+    assert (str(records.value(2)), records.value(3)) == ("2026-02-10", None)
+    (edit,) = logic.get_edits(records.environment_id)
+    assert (edit["key_value"], edit["new_value"], edit["reason"]) == (
+        "2",
+        "2026-02-10",
+        "Last class attended",
+    )
+
+
+def test_a_suggestion_the_rules_refuse_is_counted_and_not_saved(records):
+    check_id = records.add_check(
+        sql_query=f"select id, 'gone' as suggested_status from {records.table} "
+        "where status = 'left' and left_on is null order by id",
+    )
+
+    result = logic.save_suggested_fixes(
+        records.environment_id, check_id, "Tidying up", "Ana Diaz", ANA
+    )
+
+    assert result["saved"] == 0
+    (refused,) = result["refused"]
+    assert refused["count"] == 2 and "Nothing was saved" in refused["message"]
+    assert records.value(2, "status") == "left"
+    assert logic.get_edits(records.environment_id) == []
+
+
+def test_a_check_that_suggests_nothing_has_nothing_to_save(records):
+    check_id = records.add_check()
+
+    with pytest.raises(logic.QualityError, match="suggests no fix"):
+        logic.save_suggested_fixes(
+            records.environment_id, check_id, None, "Ana Diaz", ANA
+        )
+
+
+def test_the_message_for_the_team_has_counts_and_no_records(records):
+    check_id = records.add_check(
+        metric_name="Completion",
+        owner_team="Coaches",
+        description="They still count as enrolled.",
+        suggested_fix="Enter the last day attended.",
+    )
+
+    message = logic.get_check(records.environment_id, check_id, LINK)["message"]
+
+    assert message == "\n".join(
+        [
+            "*Data quality: Left with no leave date*",
+            "For: Coaches",
+            "Flagged: 2 of 3 records. This affects Completion.",
+            "Why it matters: They still count as enrolled.",
+            "Suggested fix: Enter the last day attended.",
+            f"See the records in Athena: {LINK}",
+        ]
+    )
+    assert "Ben" not in message and "Cy" not in message
+
+
+def test_the_message_says_when_a_check_has_no_count(records):
+    never_run = records.create_check()
+    broken = records.add_check(name="Broken", sql_query="select nothing from nowhere")
+
+    assert "It has not run yet." in (
+        logic.get_check(records.environment_id, never_run, LINK)["message"]
+    )
+    assert "Its last run couldn't finish." in (
+        logic.get_check(records.environment_id, broken, LINK)["message"]
+    )
+
+
+def test_telling_the_team_is_noted_and_counted_for_today(records):
+    check_id = records.add_check()
+    assert logic.get_checks(records.environment_id)["alerted_today"] == 0
+
+    check = logic.alert_team(records.environment_id, check_id, LINK, "Ana Diaz", False)
+
+    assert check["alerted_by"] == "Ana Diaz" and check["alerted_at"] is not None
+    assert logic.get_checks(records.environment_id)["alerted_today"] == 1
+
+
+def test_athena_posts_to_slack_only_with_a_token_and_a_channel(records, monkeypatch):
+    check_id = records.add_check(slack_channel="#coaches")
+    posts = []
+
+    class Reply:
+        def json(self):
+            return {"ok": len(posts) == 1, "error": "channel_not_found"}
+
+    def post(url, json, headers, timeout):
+        posts.append((url, json, headers))
+        return Reply()
+
+    monkeypatch.setattr(logic.requests, "post", post)
+    monkeypatch.setattr(logic.QuerybookSettings, "QUERYBOOK_SLACK_TOKEN", None)
+    assert logic.get_checks(records.environment_id)["can_send"] is False
+    with pytest.raises(logic.QualityError, match="Copy the message instead"):
+        logic.alert_team(records.environment_id, check_id, LINK, "Ana Diaz", True)
+    assert posts == []
+
+    monkeypatch.setattr(logic.QuerybookSettings, "QUERYBOOK_SLACK_TOKEN", "made-up")
+    assert logic.get_checks(records.environment_id)["can_send"] is True
+    logic.alert_team(records.environment_id, check_id, LINK, "Ana Diaz", True)
+
+    ((url, body, headers),) = posts
+    assert url == "https://slack.com/api/chat.postMessage"
+    assert body["channel"] == "#coaches" and LINK in body["text"]
+    assert headers == {"Authorization": "Bearer made-up"}
+
+    # Slack says no: the team isn't marked as told again
+    logic.update_check(records.environment_id, check_id, {"slack_channel": "#gone"})
+    told_at = logic.get_checks(records.environment_id)["checks"][0]["alerted_at"]
+    with pytest.raises(logic.QualityError, match="channel_not_found"):
+        logic.alert_team(records.environment_id, check_id, LINK, "Ben", True)
+    (check,) = logic.get_checks(records.environment_id)["checks"]
+    assert (check["alerted_by"], check["alerted_at"]) == ("Ana Diaz", told_at)
+
+
+def test_fixes_made_this_month_are_counted_until_they_are_undone(records):
+    check_id = records.add_check()
+    (edit,) = _fix(records, check_id)
+    assert logic.get_checks(records.environment_id)["fixed_this_month"] == 1
+
+    logic.undo_edit(records.environment_id, edit["id"], None, "Ben", ANA)
+
+    assert logic.get_checks(records.environment_id)["fixed_this_month"] == 0

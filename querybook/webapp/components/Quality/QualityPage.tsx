@@ -235,8 +235,6 @@ export const QualityPage: React.FC = () => {
                 .includes(q)
     );
     const open = checks.find((check) => check.id === openId);
-    const link = (check: IQualityCheck) =>
-        `${window.location.origin}/${environment.name}/dictionary/quality/?check=${check.id}`;
 
     const importChecks = async (content: unknown) => {
         const list = (content as { checks?: unknown })?.checks ?? content;
@@ -352,6 +350,18 @@ export const QualityPage: React.FC = () => {
                             ]
                                 .filter(Boolean)
                                 .join(', ')}
+                        />
+                        <Stat
+                            value={data.alerted_today.toLocaleString()}
+                            label={
+                                data.alerted_today === 1
+                                    ? 'team told today'
+                                    : 'teams told today'
+                            }
+                        />
+                        <Stat
+                            value={data.fixed_this_month.toLocaleString()}
+                            label="fixed this month"
                         />
                     </div>
                 )}
@@ -535,8 +545,8 @@ export const QualityPage: React.FC = () => {
                 <QualityCheckModal
                     environmentId={environment.id}
                     check={open}
-                    link={link(open)}
                     canEdit={canEdit}
+                    canSend={data.can_send}
                     onChanged={forceFetch}
                     onEdit={() => setEditing(open)}
                     onHide={() => setOpenId(null)}

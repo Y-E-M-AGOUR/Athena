@@ -56,6 +56,10 @@ class QualityCheck(Base, CRUDMixin):
     fix_table = sql.Column(sql.String(length=name_length))
     fix_key = sql.Column(sql.String(length=name_length))
     fix_columns = sql.Column(sql.JSON, nullable=False, default=list)
+    # Where its team is told, such as #data-team, and the last time it was
+    slack_channel = sql.Column(sql.String(length=name_length))
+    alerted_at = sql.Column(sql.DateTime)
+    alerted_by = sql.Column(sql.String(length=name_length))
 
     runs = relationship(
         "QualityCheckRun",
@@ -80,6 +84,9 @@ class QualityCheck(Base, CRUDMixin):
             "fix_table": self.fix_table,
             "fix_key": self.fix_key,
             "fix_columns": self.fix_columns or [],
+            "slack_channel": self.slack_channel,
+            "alerted_at": self.alerted_at,
+            "alerted_by": self.alerted_by,
         }
 
 

@@ -1,27 +1,35 @@
 name: Docs Build
 
+# Builds Querybook's documentation site in docs_website/ to check that it
+# still compiles. Nothing is published.
 on:
     push:
         branches:
             - master
         paths:
             - 'docs_website/**/*'
+            - '.github/workflows/docstests.yml'
     pull_request:
         paths:
             - 'docs_website/**/*'
-
+            - '.github/workflows/docstests.yml'
+    workflow_dispatch:
+permissions:
+    contents: read
 jobs:
     test-docs-build:
         name: Test Docs Build
         runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: docs_website
         steps:
-            - uses: actions/checkout@v3
-            - uses: actions/setup-node@v3
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
               with:
                   node-version: 18
                   cache: yarn
-            - name: Change to docs_website directory
-              run: cd docs_website
+                  cache-dependency-path: docs_website/yarn.lock
             - name: Install dependencies
               run: yarn install --frozen-lockfile
             - name: Test build website

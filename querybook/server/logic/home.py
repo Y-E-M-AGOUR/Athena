@@ -6,11 +6,15 @@ from datetime import datetime
 from app.db import with_session
 from lib.dictionary_store import DictionaryError
 from logic import certification as certification_logic
+from logic import quality as quality_logic
 from logic.dictionary import parse_datetime, find_store
 from models.certification import MeasureCertification
+from models.edit_map import EditField, EditTeam
 from models.quality import QualityCheck, RecordEdit
 
 CHANGE_LIMIT = 8
+# How many checks the home page lists
+TOP_CHECKS = 3
 # How far back to read each log, so repeats don't leave the list short
 READ_LIMIT = 40
 DICTIONARY_CHANGES = {"INSERT": "added", "UPDATE": "changed", "DELETE": "removed"}
@@ -34,15 +38,44 @@ def _certified(environment_id, session):
 def _flagged(environment_id, session):
     """What each check's latest run found. A run that failed counts nothing."""
     checks = session.query(QualityCheck).filter_by(environment_id=environment_id).all()
-    counts = [
-        run.failing_count
-        for run in (check.runs.first() for check in checks)
+    found = [
+        (check, run.failing_count)
+        for check, run in ((check, check.runs.first()) for check in checks)
         if run is not None and run.failing_count is not None
     ]
+    failing = sorted(
+        ((check, count) for check, count in found if count > 0),
+        key=lambda pair: (-pair[1], pair[0].name),
+    )
     return {
         "checks": len(checks),
-        "failing_checks": sum(count > 0 for count in counts),
-        "flagged": sum(counts),
+        "failing_checks": len(failing),
+        "flagged": sum(count for _, count in found),
+        "fixed_this_month": quality_logic.count_fixes_this_month(
+            environment_id, session
+        ),
+        # The checks with the most flagged records, by name and team only
+        "top": [
+            {
+                "id": check.id,
+                "name": check.name,
+                "owner_team": check.owner_team,
+                "flagged": count,
+            }
+            for check, count in failing[:TOP_CHECKS]
+        ],
+    }
+
+
+def _access(environment_id, session):
+    """How much of Who can edit is filled in."""
+    return {
+        "teams": session.query(EditTeam)
+        .filter_by(environment_id=environment_id)
+        .count(),
+        "fields": session.query(EditField)
+        .filter_by(environment_id=environment_id)
+        .count(),
     }
 
 
@@ -119,7 +152,11 @@ def _changes(environment_id, dictionary_changes, metric_names, session):
 def get_summary(environment_id, session=None):
     """The home page still loads when the dictionary can't be reached: its
     part is then left out."""
-    summary = {"dictionary": None, "quality": _flagged(environment_id, session)}
+    summary = {
+        "dictionary": None,
+        "quality": _flagged(environment_id, session),
+        "access": _access(environment_id, session),
+    }
     dictionary_changes, metric_names = [], {}
     try:
         store = find_store(environment_id, session=session)

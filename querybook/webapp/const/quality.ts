@@ -1,5 +1,3 @@
-import { countOf } from 'const/dictionary';
-
 // What a problem does to the numbers
 export type QualitySeverity = 'figure' | 'gap' | 'info';
 
@@ -43,11 +41,16 @@ export interface IQualityCheckValues {
     fix_table: string | null;
     fix_key: string | null;
     fix_columns: string[];
+    // Where its team is told, such as #data-team
+    slack_channel: string | null;
 }
 
 export interface IQualityCheck extends IQualityCheckValues {
     id: number;
     key: string;
+    // The last time its team was told, and by whom
+    alerted_at: number | null;
+    alerted_by: string | null;
     // Newest first
     runs: IQualityRun[];
 }
@@ -56,6 +59,11 @@ export interface IQualityChecks {
     checks: IQualityCheck[];
     // Whether Athena can change records in this environment's database
     can_save: boolean;
+    // Whether Athena can post to Slack itself
+    can_send: boolean;
+    // Checks whose team was told today
+    alerted_today: number;
+    fixed_this_month: number;
 }
 
 // One check with the records its latest run flagged
@@ -67,6 +75,14 @@ export interface IQualityCheckDetail extends IQualityCheckValues {
               rows: RecordValue[][];
           })
         | null;
+    // What to post to the owning team: counts and a link, no records
+    message: string;
+}
+
+export interface ISuggestedFixes {
+    saved: number;
+    // Why records were left as they are, and how many for each reason
+    refused: Array<{ message: string; count: number }>;
 }
 
 export interface IFixField {
@@ -184,29 +200,124 @@ export function formatShare(share: number) {
     return percent > 0 && percent < 1 ? '<1%' : `${Math.round(percent)}%`;
 }
 
-// What to post to the owning team. Counts and a link only: no records.
-export function getSlackMessage(check: IQualityCheck, link: string) {
-    const run = getLatestCount(check);
-    const count = run
-        ? run.total_count
-            ? `Flagged: ${run.failing_count.toLocaleString()} of ${countOf(
-                  run.total_count,
-                  'record'
-              )}`
-            : `Flagged: ${countOf(run.failing_count, 'record')}`
-        : check.runs[0]
-        ? "Its last run couldn't finish"
-        : 'It has not run yet';
-    return [
-        `*Data quality: ${check.name}*`,
-        check.owner_team && `For: ${check.owner_team}`,
-        `${count}.${
-            check.metric_name ? ` This affects ${check.metric_name}.` : ''
-        }`,
-        check.description && `Why it matters: ${check.description}`,
-        check.suggested_fix && `Suggested fix: ${check.suggested_fix}`,
-        `See the records in Athena: ${link}`,
-    ]
-        .filter(Boolean)
-        .join('\n');
+// A check's row can suggest a field's new value in a column with this start
+const SUGGESTED = 'suggested_';
+
+// What one flagged record's row suggests for each column the check can fix
+export function getSuggestion(
+    check: Pick<IQualityCheckValues, 'fix_columns'>,
+    columns: string[],
+    row: RecordValue[]
+) {
+    const lower = columns.map((column) => column.toLowerCase());
+    const suggestion: Record<string, string> = {};
+    for (const column of check.fix_columns) {
+        const value = row[lower.indexOf(SUGGESTED + column.toLowerCase())];
+        if (value !== null && value !== undefined) {
+            suggestion[column] = String(value);
+        }
+    }
+    return suggestion;
 }
+
+// Ready-made checks: fill in the names and the form writes the queries
+export interface ICheckTemplate {
+    key: string;
+    name: string;
+    about: string;
+    // What to ask for besides the table and column
+    extra?: { label: string; hint: string };
+    build: (
+        table: string,
+        column: string,
+        extra: string
+    ) => Pick<
+        IQualityCheckValues,
+        'name' | 'description' | 'sql_query' | 'total_sql'
+    >;
+}
+
+const countOfTable = (table: string) => `select count(*) from ${table}`;
+const asList = (values: string) =>
+    values
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .map((value) => `'${value.replace(/'/g, "''")}'`)
+        .join(', ');
+
+export const CHECK_TEMPLATES: ICheckTemplate[] = [
+    {
+        key: 'missing',
+        name: 'Missing value',
+        about: 'Records where a column is empty.',
+        build: (table, column) => ({
+            name: `${table}: no ${column}`,
+            description: `${column} is empty on these records.`,
+            sql_query: `select * from ${table} where ${column} is null`,
+            total_sql: countOfTable(table),
+        }),
+    },
+    {
+        key: 'duplicate',
+        name: 'Duplicate value',
+        about: 'Values of a column that more than one record has.',
+        build: (table, column) => ({
+            name: `${table}: ${column} used more than once`,
+            description: `More than one record has the same ${column}.`,
+            sql_query: `select ${column}, count(*) as records from ${table} where ${column} is not null group by ${column} having count(*) > 1`,
+            total_sql: `select count(distinct ${column}) from ${table}`,
+        }),
+    },
+    {
+        key: 'allowed',
+        name: 'Value outside a list',
+        about: 'Records whose value is not one of the values you allow.',
+        extra: {
+            label: 'Allowed values',
+            hint: 'Separate with commas, such as active, left, finished.',
+        },
+        build: (table, column, extra) => ({
+            name: `${table}: unexpected ${column}`,
+            description: `${column} should be one of: ${extra}.`,
+            sql_query: `select * from ${table} where ${column} not in (${asList(
+                extra
+            )})`,
+            total_sql: `select count(*) from ${table} where ${column} is not null`,
+        }),
+    },
+    {
+        key: 'orphan',
+        name: 'Link to a missing record',
+        about: 'Records that point to a record that is not there.',
+        extra: {
+            label: 'Where the column points',
+            hint: 'The other table and its column, such as public.city.id.',
+        },
+        build: (table, column, extra) => {
+            const other = extra.trim();
+            const dot = other.lastIndexOf('.');
+            const [otherTable, otherColumn] = [
+                other.slice(0, dot),
+                other.slice(dot + 1),
+            ];
+            return {
+                name: `${table}: ${column} points nowhere`,
+                description: `${column} names a record of ${otherTable} that doesn't exist.`,
+                sql_query: `select t.* from ${table} t where t.${column} is not null and not exists (select 1 from ${otherTable} o where o.${otherColumn} = t.${column})`,
+                total_sql: `select count(*) from ${table} where ${column} is not null`,
+            };
+        },
+    },
+    {
+        key: 'future',
+        name: 'Date in the future',
+        about: 'Records whose date is later than today.',
+        build: (table, column) => ({
+            name: `${table}: ${column} in the future`,
+            description: `${column} is later than today on these records.`,
+            sql_query: `select * from ${table} where ${column} > current_date`,
+            total_sql: `select count(*) from ${table} where ${column} is not null`,
+        }),
+    },
+];

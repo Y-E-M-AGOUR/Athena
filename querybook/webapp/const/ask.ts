@@ -43,7 +43,21 @@ export interface IHomeSummary {
         certified: number;
         needs_review: number;
     } | null;
-    quality: { checks: number; failing_checks: number; flagged: number };
+    quality: {
+        checks: number;
+        failing_checks: number;
+        flagged: number;
+        fixed_this_month: number;
+        // The checks with the most flagged records
+        top: Array<{
+            id: number;
+            name: string;
+            owner_team: string | null;
+            flagged: number;
+        }>;
+    };
+    // How much of Who can edit is filled in
+    access: { teams: number; fields: number };
     changes: IHomeChange[];
 }
 

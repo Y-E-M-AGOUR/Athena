@@ -4,9 +4,16 @@ can edit, admins included, and is logged so it can be undone."""
 
 import re
 
+import requests
+
 from app.db import with_session
 from const.db import description_length, now
-from lib.dictionary_store import DictionaryError, DictionaryUnavailable
+from env import QuerybookSettings
+from lib.dictionary_store import (
+    DictionaryError,
+    DictionaryUnavailable,
+    DictionaryViewOnly,
+)
 from lib.logger import get_logger
 from lib.record_store import RecordConflict, as_one_select, get_record_store
 from logic import admin as admin_logic
@@ -32,7 +39,10 @@ VALUES = (
     "fix_table",
     "fix_key",
     "fix_columns",
+    "slack_channel",
 )
+# A check's row can suggest a field's new value in a column with this start
+SUGGESTED = "suggested_"
 # How many flagged records a run keeps
 ROW_LIMIT = 500
 RUN_HISTORY = 30
@@ -89,26 +99,51 @@ def _get(environment_id, check_id, session):
 def get_checks(environment_id, session=None):
     """Every check with its latest runs, newest first, without the records."""
     records = _find_records(environment_id, session=session)
+    checks = _checks(environment_id, session).order_by(QualityCheck.name).all()
+    today = now().replace(hour=0, minute=0, second=0, microsecond=0)
     return {
         "checks": [
             {
                 **check.to_dict(),
                 "runs": [run.to_dict() for run in check.runs.limit(RUN_HISTORY)],
             }
-            for check in _checks(environment_id, session).order_by(QualityCheck.name)
+            for check in checks
         ],
         "can_save": records is not None and records.can_save,
+        # Whether Athena can post to Slack itself
+        "can_send": bool(QuerybookSettings.QUERYBOOK_SLACK_TOKEN),
+        "alerted_today": sum(
+            check.alerted_at is not None and check.alerted_at >= today
+            for check in checks
+        ),
+        "fixed_this_month": count_fixes_this_month(environment_id, session),
     }
 
 
+def count_fixes_this_month(environment_id, session):
+    """The fixes saved this month that still stand."""
+    month = now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return (
+        session.query(RecordEdit)
+        .filter(
+            RecordEdit.environment_id == environment_id,
+            RecordEdit.undone_at.is_(None),
+            RecordEdit.edited_at >= month,
+        )
+        .count()
+    )
+
+
 @with_session
-def get_check(environment_id, check_id, session=None):
-    """One check with the records its latest run flagged."""
+def get_check(environment_id, check_id, link, session=None):
+    """One check with the records its latest run flagged, and the message
+    for its team. `link` is where the check opens in Athena."""
     check = _get(environment_id, check_id, session)
     latest = check.runs.first()
     return {
         **check.to_dict(),
         "run": latest.to_dict(with_rows=True) if latest else None,
+        "message": alert_message(check, link),
     }
 
 
@@ -420,6 +455,137 @@ def save_fix(
         edit.new_value = saved[edit.column_name]
     session.commit()
     return [edit.to_dict() for edit in edits]
+
+
+def _suggestions(check, run):
+    """The fixes a run suggests: for each flagged record, the fix columns
+    whose `suggested_<column>` value in its row isn't empty."""
+    columns = [str(column).lower() for column in (run.columns if run else None) or []]
+    key = (check.fix_key or "").lower()
+    if key not in columns:
+        return []
+    offered = {
+        column: columns.index(SUGGESTED + column.lower())
+        for column in check.fix_columns or []
+        if SUGGESTED + column.lower() in columns
+    }
+    fixes = []
+    for row in run.rows or []:
+        changes = {
+            column: row[index]
+            for column, index in offered.items()
+            if row[index] is not None
+        }
+        if changes:
+            fixes.append((row[columns.index(key)], changes))
+    return fixes
+
+
+@with_session
+def save_suggested_fixes(environment_id, check_id, reason, actor, person, session=None):
+    """Save the fix the latest run suggests for each flagged record. Each
+    record is saved on its own, by the same rules as a single fix, so one
+    that is refused doesn't stop the rest."""
+    check = _get(environment_id, check_id, session)
+    fixes = _suggestions(check, check.runs.first())
+    if not fixes:
+        raise QualityError("This check's latest run suggests no fix.")
+    records = _records(environment_id, session)
+    if not records.can_save:
+        raise DictionaryViewOnly(
+            "Nothing was saved. Athena has view-only access to this database."
+        )
+    saved, refused = 0, {}
+    for key_value, changes in fixes:
+        try:
+            save_fix(
+                environment_id,
+                check_id,
+                key_value,
+                changes,
+                reason,
+                actor,
+                person,
+                session=session,
+            )
+            saved += 1
+        except DictionaryError as error:
+            session.rollback()
+            refused[str(error)] = refused.get(str(error), 0) + 1
+    return {
+        "saved": saved,
+        "refused": [
+            {"message": message, "count": count} for message, count in refused.items()
+        ],
+    }
+
+
+# ---------- telling the team ----------
+
+
+def alert_message(check, link):
+    """What to post to the owning team. Counts and a link only: no records."""
+    run = check.runs.first()
+    if run is None:
+        count = "It has not run yet"
+    elif run.error or run.failing_count is None:
+        count = "Its last run couldn't finish"
+    elif run.total_count:
+        count = (
+            f"Flagged: {run.failing_count:,} of {run.total_count:,} "
+            f"record{'' if run.total_count == 1 else 's'}"
+        )
+    else:
+        count = (
+            f"Flagged: {run.failing_count:,} "
+            f"record{'' if run.failing_count == 1 else 's'}"
+        )
+    affects = f" This affects {check.metric_name}." if check.metric_name else ""
+    lines = [
+        f"*Data quality: {check.name}*",
+        check.owner_team and f"For: {check.owner_team}",
+        f"{count}.{affects}",
+        check.description and f"Why it matters: {check.description}",
+        check.suggested_fix and f"Suggested fix: {check.suggested_fix}",
+        f"See the records in Athena: {link}",
+    ]
+    return "\n".join(line for line in lines if line)
+
+
+def _post_to_slack(channel, text):
+    try:
+        reply = requests.post(
+            "https://slack.com/api/chat.postMessage",
+            json={"channel": channel, "text": text},
+            headers={
+                "Authorization": f"Bearer {QuerybookSettings.QUERYBOOK_SLACK_TOKEN}"
+            },
+            timeout=15,
+        ).json()
+    except (requests.RequestException, ValueError):
+        raise QualityError("Slack didn't answer. Nothing was sent.")
+    if not reply.get("ok"):
+        raise QualityError(
+            f"Slack refused the message ({reply.get('error', 'no reason given')}). "
+            "Nothing was sent."
+        )
+
+
+@with_session
+def alert_team(environment_id, check_id, link, actor, send, session=None):
+    """Note that a check's team was told about it. With `send`, Athena posts
+    the message to the check's Slack channel first."""
+    check = _get(environment_id, check_id, session)
+    if send:
+        if not QuerybookSettings.QUERYBOOK_SLACK_TOKEN or not check.slack_channel:
+            raise QualityError(
+                "Athena can't post this itself: it needs a Slack token and "
+                "the check needs a channel. Copy the message instead."
+            )
+        _post_to_slack(check.slack_channel, alert_message(check, link))
+    check.alerted_at, check.alerted_by = now(), actor
+    session.commit()
+    return check.to_dict()
 
 
 @with_session

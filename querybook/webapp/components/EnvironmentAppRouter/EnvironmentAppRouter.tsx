@@ -4,6 +4,7 @@ import { RouteComponentProps } from 'react-router-dom';
 
 import { EnvironmentModalSwitchRouter } from 'components/EnvironmentAppRouter/EnvironmentModalSwitchRouter';
 import { EnvironmentAppSidebar } from 'components/EnvironmentAppSidebar/EnvironmentAppSidebar';
+import { ViewerBanner } from 'components/Home/ViewerBanner';
 import { rehydrateAdhocQueryForEnvironment } from 'redux/adhocQuery/action';
 import { fetchQueryMetastore } from 'redux/dataSources/action';
 import { IEnvironment } from 'redux/environment/types';
@@ -59,6 +60,7 @@ export const EnvironmentAppRouter: React.FunctionComponent<
             <div className="EnvironmentAppRouter-content">
                 <EnvironmentModalSwitchRouter />
             </div>
+            <ViewerBanner />
         </FullHeight>
     );
 };

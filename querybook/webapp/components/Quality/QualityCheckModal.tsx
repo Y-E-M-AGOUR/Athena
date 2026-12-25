@@ -1,14 +1,16 @@
 import React, { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
 
+import { ago, countOf } from 'const/dictionary';
 import {
-    getSlackMessage,
+    getSuggestion,
     IQualityCheck,
     RecordValue,
     SEVERITY_COLOR,
     SEVERITY_LABELS,
 } from 'const/quality';
 import { useResource } from 'hooks/useResource';
+import { sendConfirm } from 'lib/querybookUI';
 import { copy } from 'lib/utils';
 import { generateFormattedDate } from 'lib/utils/datetime';
 import { formatError } from 'lib/utils/error';
@@ -40,13 +42,21 @@ export function describeCount(check: IQualityCheck) {
 export const QualityCheckModal: React.FC<{
     environmentId: number;
     check: IQualityCheck;
-    // Where this check opens, for the message to its team
-    link: string;
     canEdit: boolean;
+    // Whether Athena can post to Slack itself
+    canSend: boolean;
     onChanged: () => void;
     onEdit: () => void;
     onHide: () => void;
-}> = ({ environmentId, check, link, canEdit, onChanged, onEdit, onHide }) => {
+}> = ({
+    environmentId,
+    check,
+    canEdit,
+    canSend,
+    onChanged,
+    onEdit,
+    onHide,
+}) => {
     const getCheck = useCallback(
         () => QualityResource.getCheck(environmentId, check.id),
         [environmentId, check.id]
@@ -55,7 +65,11 @@ export const QualityCheckModal: React.FC<{
     const [running, setRunning] = useState(false);
     const [showAll, setShowAll] = useState(false);
     const [showMessage, setShowMessage] = useState(false);
-    const [fixing, setFixing] = useState<{ keyValue: RecordValue }>(null);
+    const [fixing, setFixing] = useState<{
+        keyValue: RecordValue;
+        suggested: Record<string, string>;
+    }>(null);
+    const [sending, setSending] = useState(false);
 
     const refresh = () => {
         forceFetch();
@@ -90,7 +104,80 @@ export const QualityCheckModal: React.FC<{
     const canFix = canEdit && Boolean(check.fix_table) && keyIndex >= 0;
     const rows = run?.rows ?? [];
     const shown = showAll ? rows : rows.slice(0, SHOWN);
-    const message = getSlackMessage(check, link);
+    const message = data?.message ?? '';
+    const suggestions = canFix
+        ? rows.map((row) => getSuggestion(check, run.columns, row))
+        : [];
+    const suggested = suggestions.filter(
+        (suggestion) => Object.keys(suggestion).length > 0
+    ).length;
+
+    // Notes that the team was told. With send, Athena posts to Slack first
+    const tellTeam = async (send: boolean) => {
+        setSending(true);
+        try {
+            await QualityResource.alert(environmentId, check.id, send);
+            toast.success(
+                send
+                    ? `Sent to ${check.slack_channel}.`
+                    : 'Copied. Paste it into Slack.'
+            );
+            onChanged();
+        } catch {
+            // The reason is already on screen
+        }
+        setSending(false);
+    };
+    const saveSuggested = () => {
+        let reason = '';
+        sendConfirm({
+            header: `Save ${countOf(
+                suggested,
+                'suggested fix',
+                'suggested fixes'
+            )}?`,
+            message: (
+                <div className="DictionaryForm">
+                    <p>
+                        Each record gets the value its row suggests. Every
+                        change is saved right away and logged with your name, so
+                        it can be undone. The rules in Who can edit apply to
+                        each one.
+                    </p>
+                    <div className="DictionaryField">
+                        <label htmlFor="suggested-reason">Reason</label>
+                        <input
+                            id="suggested-reason"
+                            maxLength={5000}
+                            onChange={(event) => {
+                                reason = event.target.value;
+                            }}
+                        />
+                    </div>
+                </div>
+            ),
+            confirmText: 'Save all',
+            onConfirm: async () => {
+                const { data: result } = await QualityResource.saveSuggested(
+                    environmentId,
+                    check.id,
+                    reason
+                );
+                const refused = result.refused
+                    .map(({ message: why, count }) => `${count}: ${why}`)
+                    .join(' ');
+                if (result.saved) {
+                    toast.success(
+                        `Saved ${countOf(result.saved, 'fix', 'fixes')}.`
+                    );
+                }
+                if (refused) {
+                    toast.error(`Not saved. ${refused}`, { duration: 10000 });
+                }
+                refresh();
+            },
+        });
+    };
 
     return (
         <Modal onHide={onHide} title={check.name}>
@@ -150,22 +237,48 @@ export const QualityCheckModal: React.FC<{
                         />
                     )}
                 </div>
+                {check.alerted_at && (
+                    <p className="EditMap-hint">
+                        {check.alerted_by} told the team {ago(check.alerted_at)}
+                        .
+                    </p>
+                )}
                 {showMessage && (
                     <div className="Quality-message">
                         <p className="EditMap-hint">
-                            Copy this into the team's Slack channel. It has the
-                            counts and a link, and no records.
+                            {canEdit && canSend && check.slack_channel
+                                ? `Athena can post this to ${check.slack_channel}, or you can copy it.`
+                                : "Copy this into the team's Slack channel."}{' '}
+                            It has the counts and a link, and no records.
                         </p>
                         <pre>{message}</pre>
-                        <Button
-                            icon="Copy"
-                            title="Copy message"
-                            color="accent"
-                            onClick={() => {
-                                copy(message);
-                                toast.success('Copied. Paste it into Slack.');
-                            }}
-                        />
+                        <div className="DictionaryForm-actions">
+                            {canEdit && canSend && check.slack_channel && (
+                                <Button
+                                    icon="Send"
+                                    title={`Send to ${check.slack_channel}`}
+                                    color="accent"
+                                    onClick={() => tellTeam(true)}
+                                    isLoading={sending}
+                                    disabled={sending || !message}
+                                />
+                            )}
+                            <Button
+                                icon="Copy"
+                                title="Copy message"
+                                disabled={!message}
+                                onClick={() => {
+                                    copy(message);
+                                    if (canEdit) {
+                                        tellTeam(false);
+                                    } else {
+                                        toast.success(
+                                            'Copied. Paste it into Slack.'
+                                        );
+                                    }
+                                }}
+                            />
+                        </div>
                     </div>
                 )}
 
@@ -174,6 +287,19 @@ export const QualityCheckModal: React.FC<{
                     <span className="DictionaryCount">
                         {describeCount(check)}
                     </span>
+                    {suggested > 0 && (
+                        <Button
+                            icon="CheckCircle"
+                            title={`Save ${countOf(
+                                suggested,
+                                'suggested fix',
+                                'suggested fixes'
+                            )}`}
+                            size="small"
+                            className="Quality-suggested"
+                            onClick={saveSuggested}
+                        />
+                    )}
                 </h3>
                 {latest?.error ? (
                     <p className="Quality-error">{latest.error}</p>
@@ -229,6 +355,10 @@ export const QualityCheckModal: React.FC<{
                                                                 keyValue:
                                                                     row[
                                                                         keyIndex
+                                                                    ],
+                                                                suggested:
+                                                                    suggestions[
+                                                                        index
                                                                     ],
                                                             })
                                                         }
@@ -296,6 +426,7 @@ export const QualityCheckModal: React.FC<{
                     environmentId={environmentId}
                     check={check}
                     keyValue={fixing.keyValue}
+                    suggested={fixing.suggested}
                     onSaved={refresh}
                     onHide={() => setFixing(null)}
                 />

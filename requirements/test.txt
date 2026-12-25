@@ -3,6 +3,7 @@ coverage==5.4
 moto==2.2.4
 
 -r auth/ldap.txt
+-r auth/oauth.txt
 -r engine/hive.txt
 -r metastore/glue.txt
 -r exporter/gspread.txt

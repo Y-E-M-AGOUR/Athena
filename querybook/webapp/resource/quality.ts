@@ -6,6 +6,7 @@ import {
     IQualityCheckValues,
     IQualityRun,
     IRecordEdit,
+    ISuggestedFixes,
     RecordValue,
 } from 'const/quality';
 import ds from 'lib/datasource';
@@ -79,6 +80,18 @@ export const QualityResource = {
                 seen,
             }
         ),
+    // Saves the fix the latest run suggests for each flagged record
+    saveSuggested: (environmentId: number, checkId: number, reason: string) =>
+        ds.save<ISuggestedFixes>(`/quality/check/${checkId}/fix/suggested/`, {
+            environment_id: environmentId,
+            reason,
+        }),
+    // Notes that the team was told. With send, Athena posts to Slack first
+    alert: (environmentId: number, checkId: number, send: boolean) =>
+        ds.save<IQualityCheck>(`/quality/check/${checkId}/alert/`, {
+            environment_id: environmentId,
+            send,
+        }),
     getEdits: (environmentId: number) =>
         ds.fetch<IRecordEdit[]>('/quality/edits/', {
             environment_id: environmentId,

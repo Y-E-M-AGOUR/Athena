@@ -20,9 +20,11 @@ export const FixRecordModal: React.FC<{
     environmentId: number;
     check: IQualityCheck;
     keyValue: RecordValue;
+    // What the check's row suggests for each field, if anything
+    suggested: Record<string, string>;
     onSaved: () => void;
     onHide: () => void;
-}> = ({ environmentId, check, keyValue, onSaved, onHide }) => {
+}> = ({ environmentId, check, keyValue, suggested, onSaved, onHide }) => {
     // The record as it is now
     const [record, setRecord] = useState<IFixPreview>(null);
     const [values, setValues] = useState<Record<string, string>>({});
@@ -147,6 +149,29 @@ export const FixRecordModal: React.FC<{
                                 setPreview(null);
                             }}
                         />
+                        {field.column in suggested &&
+                            values[field.column] !==
+                                suggested[field.column] && (
+                                <span className="EditMap-hint">
+                                    Suggested:{' '}
+                                    <span className="mono">
+                                        {suggested[field.column]}
+                                    </span>{' '}
+                                    <Button
+                                        title="Use it"
+                                        theme="text"
+                                        size="small"
+                                        onClick={() => {
+                                            setValues({
+                                                ...values,
+                                                [field.column]:
+                                                    suggested[field.column],
+                                            });
+                                            setPreview(null);
+                                        }}
+                                    />
+                                </span>
+                            )}
                     </div>
                 ))}
                 <div className="DictionaryField">

@@ -1,7 +1,16 @@
 # Adopters
 
-This is an alphabetical list of people and organizations who are using this
-project. If you'd like to be included here, please send a Pull Request that
-adds your information to this file.
+## Athena
+
+Organizations that run Athena. If yours does and you'd like it listed, open a
+pull request that adds it here, in alphabetical order.
+
+-   None listed yet.
+
+## Querybook
+
+This is the list Athena inherited from [Querybook](https://github.com/pinterest/querybook),
+the project it is based on. It names users of Querybook, not of Athena. The
+current list is in [Querybook's ADOPTERS.md](https://github.com/pinterest/querybook/blob/master/ADOPTERS.md).
 
 -   [Pinterest](https://www.pinterest.com/)

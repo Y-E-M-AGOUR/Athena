@@ -1,7 +1,11 @@
+import flask
+
 from app.datasource import admin_only, api_assert, register
 from const.db import description_length, name_length
 from datasources.dictionary import get_editor_name, in_environment
 from datasources.edit_map import get_person
+from env import QuerybookSettings
+from logic import environment as environment_logic
 from logic import quality as logic
 
 TEXT_VALUES = tuple(name for name in logic.VALUES if name != "fix_columns")
@@ -64,6 +68,13 @@ def _verify_fix(key_value, changes, reason):
     )
 
 
+def _link(environment_id, check_id):
+    """Where a check opens in Athena, for the message to its team."""
+    base = QuerybookSettings.PUBLIC_URL or flask.request.host_url
+    name = environment_logic.get_environment_by_id(environment_id).name
+    return f"{base.rstrip('/')}/{name}/dictionary/quality/?check={check_id}"
+
+
 @register("/quality/", methods=["GET"])
 @in_environment
 def get_quality_checks(environment_id):
@@ -73,7 +84,7 @@ def get_quality_checks(environment_id):
 @register("/quality/check/<int:check_id>/", methods=["GET"])
 @in_environment
 def get_quality_check(environment_id, check_id):
-    return logic.get_check(environment_id, check_id)
+    return logic.get_check(environment_id, check_id, _link(environment_id, check_id))
 
 
 @register("/quality/check/", methods=["POST"])
@@ -154,6 +165,33 @@ def save_record_fix(
         "edits": edits,
         "run": logic.rerun_check(environment_id, check_id, get_editor_name()),
     }
+
+
+@register("/quality/check/<int:check_id>/fix/suggested/", methods=["POST"])
+@admin_only
+@in_environment
+def save_suggested_fixes(environment_id, check_id, reason=None):
+    _verify_reason(reason)
+    result = logic.save_suggested_fixes(
+        environment_id, check_id, reason, get_editor_name(), get_person()
+    )
+    if result["saved"]:
+        logic.rerun_check(environment_id, check_id, get_editor_name())
+    return result
+
+
+@register("/quality/check/<int:check_id>/alert/", methods=["POST"])
+@admin_only
+@in_environment
+def alert_check_team(environment_id, check_id, send=False):
+    api_assert(isinstance(send, bool), "send must be true or false")
+    return logic.alert_team(
+        environment_id,
+        check_id,
+        _link(environment_id, check_id),
+        get_editor_name(),
+        send,
+    )
 
 
 @register("/quality/edits/", methods=["GET"])

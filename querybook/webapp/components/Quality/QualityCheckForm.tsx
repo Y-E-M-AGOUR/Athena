@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 
 import {
+    CHECK_TEMPLATES,
     IQualityCheck,
     IQualityCheckValues,
     QualitySeverity,
@@ -28,6 +29,11 @@ const ABOUT: IFormField[] = [
         hint: 'As the dictionary names it.',
     },
     { name: 'owner_team', label: 'Team that owns the fix' },
+    {
+        name: 'slack_channel',
+        label: "The team's Slack channel",
+        hint: 'Such as #data-team. Athena posts there if it has a Slack token.',
+    },
     { name: 'description', label: 'Why it matters', multiline: true },
     { name: 'suggested_fix', label: 'Suggested fix', multiline: true },
 ];
@@ -92,6 +98,31 @@ export const QualityCheckForm: React.FC<{
         check?.severity ?? 'figure'
     );
     const [saving, setSaving] = useState(false);
+    // A ready-made check being filled in: its key, table, column and extra
+    const [template, setTemplate] = useState({
+        key: '',
+        table: '',
+        column: '',
+        extra: '',
+    });
+    const picked = CHECK_TEMPLATES.find(({ key }) => key === template.key);
+    const useTemplate = () => {
+        const [table, column, extra] = [
+            template.table.trim(),
+            template.column.trim(),
+            template.extra.trim(),
+        ];
+        if (!table || !column || (picked.extra && !extra)) {
+            toast.error('Fill in the table, the column and the rest.');
+            return;
+        }
+        setValues({
+            ...values,
+            ...picked.build(table, column, extra),
+            fix_table: table,
+        });
+        setTemplate({ ...template, key: '' });
+    };
 
     const save = async () => {
         const missing = [ABOUT[0], QUERIES[0]].find(
@@ -174,6 +205,79 @@ export const QualityCheckForm: React.FC<{
     return (
         <Modal onHide={onHide} title={check ? 'Edit check' : 'Add check'}>
             <div className="DictionaryForm Quality-form">
+                {!check && (
+                    <div className="DictionaryField">
+                        <label htmlFor="quality-template">Start from</label>
+                        <select
+                            id="quality-template"
+                            value={template.key}
+                            onChange={(event) =>
+                                setTemplate({
+                                    ...template,
+                                    key: event.target.value,
+                                })
+                            }
+                        >
+                            <option value="">A query of your own</option>
+                            {CHECK_TEMPLATES.map(({ key, name }) => (
+                                <option key={key} value={key}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                        {picked && (
+                            <div className="Quality-template">
+                                <span className="EditMap-hint">
+                                    {picked.about} Fill these in and Athena
+                                    writes the queries, which you can then
+                                    change.
+                                </span>
+                                {(
+                                    [
+                                        ['table', 'Table', 'public.people'],
+                                        ['column', 'Column', 'city'],
+                                    ] as const
+                                ).map(([name, label, example]) => (
+                                    <input
+                                        key={name}
+                                        className="mono"
+                                        aria-label={label}
+                                        placeholder={`${label}, such as ${example}`}
+                                        value={template[name]}
+                                        onChange={(event) =>
+                                            setTemplate({
+                                                ...template,
+                                                [name]: event.target.value,
+                                            })
+                                        }
+                                    />
+                                ))}
+                                {picked.extra && (
+                                    <>
+                                        <input
+                                            aria-label={picked.extra.label}
+                                            placeholder={picked.extra.label}
+                                            value={template.extra}
+                                            onChange={(event) =>
+                                                setTemplate({
+                                                    ...template,
+                                                    extra: event.target.value,
+                                                })
+                                            }
+                                        />
+                                        <span className="EditMap-hint">
+                                            {picked.extra.hint}
+                                        </span>
+                                    </>
+                                )}
+                                <Button
+                                    title="Write the queries"
+                                    onClick={useTemplate}
+                                />
+                            </div>
+                        )}
+                    </div>
+                )}
                 {ABOUT.slice(0, 2).map(renderField)}
                 <div className="DictionaryField">
                     <label htmlFor="quality-severity">What it does</label>

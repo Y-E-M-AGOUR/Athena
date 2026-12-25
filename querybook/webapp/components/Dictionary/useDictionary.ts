@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useResource } from 'hooks/useResource';
@@ -37,9 +37,54 @@ export function useDictionary(environmentId: number) {
     return useDictionaryResource(getDictionary);
 }
 
-// Only admins edit the dictionary. The server checks this too.
-export function useCanEdit() {
+// An admin can look at Athena the way everyone else sees it. Kept for the
+// browser tab only, so a new tab starts as an admin again.
+const VIEWER_KEY = 'athena-see-as-viewer';
+const viewerListeners = new Set<() => void>();
+
+function readSeeAsViewer() {
+    try {
+        return window.sessionStorage.getItem(VIEWER_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
+export function setSeeAsViewer(on: boolean) {
+    try {
+        if (on) {
+            window.sessionStorage.setItem(VIEWER_KEY, '1');
+        } else {
+            window.sessionStorage.removeItem(VIEWER_KEY);
+        }
+    } catch {
+        // No storage: the choice can't be kept, so nothing changes
+        return;
+    }
+    viewerListeners.forEach((listener) => listener());
+}
+
+export function useSeeAsViewer() {
+    const [on, setOn] = useState(readSeeAsViewer);
+    useEffect(() => {
+        const listener = () => setOn(readSeeAsViewer());
+        viewerListeners.add(listener);
+        return () => {
+            viewerListeners.delete(listener);
+        };
+    }, []);
+    return on;
+}
+
+export function useIsAdmin() {
     return useSelector(
         (state: IStoreState) => state.user.myUserInfo.isAdmin as boolean
     );
+}
+
+// Only admins edit the dictionary. The server checks this too.
+export function useCanEdit() {
+    const isAdmin = useIsAdmin();
+    const seeAsViewer = useSeeAsViewer();
+    return isAdmin && !seeAsViewer;
 }
