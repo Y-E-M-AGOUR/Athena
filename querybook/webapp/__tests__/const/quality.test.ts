@@ -1,6 +1,5 @@
 import {
     formatShare,
-    getSuggestion,
     CHECK_TEMPLATES,
     groupByMetric,
     IQualityCheck,
@@ -108,27 +107,6 @@ describe('formatShare', () => {
     });
 });
 
-describe('getSuggestion', () => {
-    const fixes = { fix_columns: ['left_on', 'Status'] };
-
-    it('reads the suggested value of each column the check can fix', () => {
-        expect(
-            getSuggestion(
-                fixes,
-                ['id', 'suggested_left_on', 'SUGGESTED_STATUS', 'suggested_x'],
-                [7, '2026-02-10', 'left', 'ignored']
-            )
-        ).toEqual({ left_on: '2026-02-10', Status: 'left' });
-    });
-
-    it('leaves out a column with nothing suggested', () => {
-        expect(
-            getSuggestion(fixes, ['id', 'suggested_left_on'], [7, null])
-        ).toEqual({});
-        expect(getSuggestion(fixes, ['id'], [7])).toEqual({});
-    });
-});
-
 describe('CHECK_TEMPLATES', () => {
     const build = (key: string, extra = '') =>
         CHECK_TEMPLATES.find((template) => template.key === key).build(
@@ -156,6 +134,16 @@ describe('CHECK_TEMPLATES', () => {
         expect(build('orphan', 'main.city.name').sql_query).toBe(
             'select t.* from main.people t where t.city is not null and not exists (select 1 from main.city o where o.name = t.city)'
         );
+    });
+
+    it('asks for a table and a column where a link points', () => {
+        const { pattern } = CHECK_TEMPLATES.find(
+            (template) => template.key === 'orphan'
+        ).extra;
+        expect(pattern.test('main.city.name')).toBe(true);
+        expect(pattern.test('city.name')).toBe(true);
+        expect(pattern.test('city')).toBe(false);
+        expect(pattern.test('city.')).toBe(false);
     });
 
     it('writes one statement that reads, for every template', () => {

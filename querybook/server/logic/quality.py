@@ -143,6 +143,8 @@ def get_check(environment_id, check_id, link, session=None):
     return {
         **check.to_dict(),
         "run": latest.to_dict(with_rows=True) if latest else None,
+        # What each of the run's rows suggests, in the same order
+        "suggestions": _suggestions(check, latest),
         "message": alert_message(check, link),
     }
 
@@ -458,27 +460,24 @@ def save_fix(
 
 
 def _suggestions(check, run):
-    """The fixes a run suggests: for each flagged record, the fix columns
-    whose `suggested_<column>` value in its row isn't empty."""
-    columns = [str(column).lower() for column in (run.columns if run else None) or []]
-    key = (check.fix_key or "").lower()
-    if key not in columns:
+    """What a run suggests for each record it flagged, in the order of its
+    rows: the fix columns whose `suggested_<column>` value isn't empty."""
+    if run is None:
         return []
+    columns = [str(column).lower() for column in run.columns or []]
     offered = {
         column: columns.index(SUGGESTED + column.lower())
         for column in check.fix_columns or []
         if SUGGESTED + column.lower() in columns
     }
-    fixes = []
-    for row in run.rows or []:
-        changes = {
-            column: row[index]
+    return [
+        {
+            column: str(row[index])
             for column, index in offered.items()
-            if row[index] is not None
+            if row[index] is not None and str(row[index]).strip()
         }
-        if changes:
-            fixes.append((row[columns.index(key)], changes))
-    return fixes
+        for row in run.rows or []
+    ]
 
 
 @with_session
@@ -487,7 +486,17 @@ def save_suggested_fixes(environment_id, check_id, reason, actor, person, sessio
     record is saved on its own, by the same rules as a single fix, so one
     that is refused doesn't stop the rest."""
     check = _get(environment_id, check_id, session)
-    fixes = _suggestions(check, check.runs.first())
+    run = check.runs.first()
+    columns = (run.columns if run else None) or []
+    fixes = (
+        [
+            (row[columns.index(check.fix_key)], changes)
+            for row, changes in zip(run.rows or [], _suggestions(check, run))
+            if changes
+        ]
+        if check.fix_key in columns
+        else []
+    )
     if not fixes:
         raise QualityError("This check's latest run suggests no fix.")
     records = _records(environment_id, session)

@@ -4,8 +4,7 @@ import { useSelector } from 'react-redux';
 import { AskBox } from 'components/Ask/AskBox';
 import {
     setSeeAsViewer,
-    useIsAdmin,
-    useSeeAsViewer,
+    useCanEdit,
 } from 'components/Dictionary/useDictionary';
 import { IHomeChange, IHomeSummary } from 'const/ask';
 import { ago, countOf } from 'const/dictionary';
@@ -130,8 +129,7 @@ export const AthenaHome: React.FC = () => {
     const envName = environment.name;
     // Ask Claude and Certification read the dictionary
     const hasDictionary = !!summary?.dictionary;
-    const isAdmin = useIsAdmin();
-    const seeAsViewer = useSeeAsViewer();
+    const canEdit = useCanEdit();
 
     return (
         <div className="AthenaHome">
@@ -172,7 +170,7 @@ export const AthenaHome: React.FC = () => {
                     </Link>
                 ))}
             </div>
-            {isAdmin && !seeAsViewer && (
+            {canEdit && (
                 <div className="AthenaHome-viewer">
                     Admins can add, change and fix things. Everyone else can
                     only look.{' '}

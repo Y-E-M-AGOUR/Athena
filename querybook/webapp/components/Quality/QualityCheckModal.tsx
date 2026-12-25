@@ -3,7 +3,6 @@ import toast from 'react-hot-toast';
 
 import { ago, countOf } from 'const/dictionary';
 import {
-    getSuggestion,
     IQualityCheck,
     RecordValue,
     SEVERITY_COLOR,
@@ -105,9 +104,7 @@ export const QualityCheckModal: React.FC<{
     const rows = run?.rows ?? [];
     const shown = showAll ? rows : rows.slice(0, SHOWN);
     const message = data?.message ?? '';
-    const suggestions = canFix
-        ? rows.map((row) => getSuggestion(check, run.columns, row))
-        : [];
+    const suggestions = canFix ? data.suggestions : [];
     const suggested = suggestions.filter(
         (suggestion) => Object.keys(suggestion).length > 0
     ).length;

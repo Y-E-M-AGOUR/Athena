@@ -116,6 +116,10 @@ export const QualityCheckForm: React.FC<{
             toast.error('Fill in the table, the column and the rest.');
             return;
         }
+        if (picked.extra?.pattern && !picked.extra.pattern.test(extra)) {
+            toast.error(picked.extra.hint);
+            return;
+        }
         setValues({
             ...values,
             ...picked.build(table, column, extra),

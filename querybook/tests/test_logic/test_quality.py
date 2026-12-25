@@ -532,6 +532,21 @@ def _suggesting(records, **values):
     )
 
 
+def test_a_check_says_what_each_flagged_record_suggests(records):
+    """Only for columns the check can fix, whatever case the query names
+    them in, and never an empty value, which would clear the field."""
+    check_id = records.add_check(
+        sql_query="select id, case when id = 2 then '2026-02-10' end "
+        "as \"SUGGESTED_LEFT_ON\", '' as suggested_status, 5 as suggested_id "
+        f"from {records.table} "
+        "where status = 'left' and left_on is null order by id",
+    )
+
+    check = logic.get_check(records.environment_id, check_id, LINK)
+
+    assert check["suggestions"] == [{"left_on": "2026-02-10"}, {}]
+
+
 def test_the_suggested_fixes_are_saved_one_record_at_a_time(records):
     check_id = _suggesting(records)
 

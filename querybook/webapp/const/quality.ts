@@ -75,6 +75,9 @@ export interface IQualityCheckDetail extends IQualityCheckValues {
               rows: RecordValue[][];
           })
         | null;
+    // What each of the run's rows suggests for the columns the check can
+    // fix, in the same order. Empty where a row suggests nothing
+    suggestions: Array<Record<string, string>>;
     // What to post to the owning team: counts and a link, no records
     message: string;
 }
@@ -200,33 +203,13 @@ export function formatShare(share: number) {
     return percent > 0 && percent < 1 ? '<1%' : `${Math.round(percent)}%`;
 }
 
-// A check's row can suggest a field's new value in a column with this start
-const SUGGESTED = 'suggested_';
-
-// What one flagged record's row suggests for each column the check can fix
-export function getSuggestion(
-    check: Pick<IQualityCheckValues, 'fix_columns'>,
-    columns: string[],
-    row: RecordValue[]
-) {
-    const lower = columns.map((column) => column.toLowerCase());
-    const suggestion: Record<string, string> = {};
-    for (const column of check.fix_columns) {
-        const value = row[lower.indexOf(SUGGESTED + column.toLowerCase())];
-        if (value !== null && value !== undefined) {
-            suggestion[column] = String(value);
-        }
-    }
-    return suggestion;
-}
-
 // Ready-made checks: fill in the names and the form writes the queries
 export interface ICheckTemplate {
     key: string;
     name: string;
     about: string;
     // What to ask for besides the table and column
-    extra?: { label: string; hint: string };
+    extra?: { label: string; hint: string; pattern?: RegExp };
     build: (
         table: string,
         column: string,
@@ -237,7 +220,9 @@ export interface ICheckTemplate {
     >;
 }
 
-const countOfTable = (table: string) => `select count(*) from ${table}`;
+// How many records have a value to check
+const countWith = (table: string, column: string) =>
+    `select count(*) from ${table} where ${column} is not null`;
 const asList = (values: string) =>
     values
         .split(',')
@@ -255,7 +240,7 @@ export const CHECK_TEMPLATES: ICheckTemplate[] = [
             name: `${table}: no ${column}`,
             description: `${column} is empty on these records.`,
             sql_query: `select * from ${table} where ${column} is null`,
-            total_sql: countOfTable(table),
+            total_sql: `select count(*) from ${table}`,
         }),
     },
     {
@@ -283,7 +268,7 @@ export const CHECK_TEMPLATES: ICheckTemplate[] = [
             sql_query: `select * from ${table} where ${column} not in (${asList(
                 extra
             )})`,
-            total_sql: `select count(*) from ${table} where ${column} is not null`,
+            total_sql: countWith(table, column),
         }),
     },
     {
@@ -293,6 +278,7 @@ export const CHECK_TEMPLATES: ICheckTemplate[] = [
         extra: {
             label: 'Where the column points',
             hint: 'The other table and its column, such as public.city.id.',
+            pattern: /^.+\.[^.]+$/,
         },
         build: (table, column, extra) => {
             const other = extra.trim();
@@ -305,7 +291,7 @@ export const CHECK_TEMPLATES: ICheckTemplate[] = [
                 name: `${table}: ${column} points nowhere`,
                 description: `${column} names a record of ${otherTable} that doesn't exist.`,
                 sql_query: `select t.* from ${table} t where t.${column} is not null and not exists (select 1 from ${otherTable} o where o.${otherColumn} = t.${column})`,
-                total_sql: `select count(*) from ${table} where ${column} is not null`,
+                total_sql: countWith(table, column),
             };
         },
     },
@@ -317,7 +303,7 @@ export const CHECK_TEMPLATES: ICheckTemplate[] = [
             name: `${table}: ${column} in the future`,
             description: `${column} is later than today on these records.`,
             sql_query: `select * from ${table} where ${column} > current_date`,
-            total_sql: `select count(*) from ${table} where ${column} is not null`,
+            total_sql: countWith(table, column),
         }),
     },
 ];
